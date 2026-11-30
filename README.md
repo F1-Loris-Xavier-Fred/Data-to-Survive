@@ -56,21 +56,22 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 * **`f1db-constructors-chronology.csv`** : filiation et chronologie des écuries (`parentConstructorId`, `constructorId`, `yearFrom`, `yearTo`).
 
 #### 3. `Country List` (`data/01_bronze/dataset_6.zip` et `data/02_silver/`)
-* **`countries.csv`** : référentiel ISO 3166-1 reliant pays et nationalités (`num_code`, `alpha_2_code`, `alpha_3_code`, `en_short_name`, `nationality`), utilisé pour associer les nationalités (`pilotes`, `ecuries`) et les pays (`circuits`) aux codes pays à 2 lettres (`id_pays`, ex. `French` -> `fr`).
+* **`countries.csv`** : référentiel ISO 3166-1 reliant pays et nationalités (`num_code`, `alpha_2_code`, `alpha_3_code`, `en_short_name`, `nationality`), utilisé pour associer les nationalités (`pilotes`, `ecuries`) et les pays (`circuits`) aux codes pays à 2 lettres (`id_pays`, ex. `French` -> `fr` / `FR`).
+
 ---
 
-## 🗄️ Architecture de la base de données (V3 — `F1_Data`)
+## 🗄️ Architecture de la base de données
 
 | Nom | Description |
 | :--- | :--- |
 | **`pays`** | Référentiel des pays (`id_pays`, `nom_pays`, `url_drapeau`) |
-| **`circuits`** | Les 5 circuits étudiés (`id_circuit`, `nom_circuit`, `id_pays`, `url_img_circuit`) |
+| **`circuits`** | Les 5 circuits étudiés (`id_circuit`, `nom_circuit`, `nom_officiel`, `id_pays`, `url_img_circuit`) |
 | **`ecuries`** | Constructeurs engagés (`id_ecurie`, `id_pays`, `nom_ecurie`, `code_couleur`, `url_logo`) |
 | **`pilotes`** | Pilotes engagés (`id_pilote`, `nom_pilote`, `prenom_pilote`, `id_pays`, `url_img_casque`) |
 | **`reglementations`** | Ères réglementaires (`id_reglementation`, `nom_ere`, `caracteristiques`, `annee_deb_regle`, `annee_fin_regle`) |
 | **`saisons`** | Saisons rattachées aux réglementations (`id_saison`, `id_reglementation`) |
 | **`grand_prix`** | Grands Prix disputés sur le périmètre retenu (`id_grand_prix`, `id_saison`, `id_circuit`, `nom_grand_prix`, `date_grand_prix`) |
-| **`status`** | status de fin de course (`id_statu`, `libelle_statu`) |
+| **`status`** | Status de fin de course (`id_statu`, `libelle_statu`) |
 | **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time`, `lap_avg_speed`) |
 | **`users`** | Comptes et rôles applicatifs (`id_user`, `nom_user`, `mdp_user`, `role`) |
 
@@ -104,7 +105,8 @@ Data-to-Survive/
 │   └── 03_gold/             # Fichiers CSV finaux nettoyés prêts pour Snowflake
 ├── docs/
 │   ├── cahier_des_charges.md
-│   └── dictionnaire_tables.md  # Dictionnaire des données et modèle relationnel (V3)
+│   ├── dictionnaire_csv_gold.md
+│   └── dictionnaire_tables.md  # Dictionnaire des données et modèle relationnel
 ├── onglets/
 │   ├── __init__.py
 │   ├── accueil.py           # Vue d'ensemble et KPIs globaux
@@ -115,13 +117,11 @@ Data-to-Survive/
 │   ├── clean_data.py        # Nettoyage et préparation des données (Bronze -> Silver -> Gold)
 │   └── load_snowflake.py    # Chargement des tables Gold dans Snowflake
 ├── sql/
-│   └── schema.sql           # Création des tables (V3)
+│   └── schema.sql           # Création des tables
 ├── .gitignore
 ├── app.py                   # Point d'entrée de l'application Streamlit
 ├── README.md
 └── requirements.txt         # Dépendances Python
-```
-
 ---
 
 ## 🚀 Lancement de l'application

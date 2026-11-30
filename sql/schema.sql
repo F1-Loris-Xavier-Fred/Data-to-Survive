@@ -2,37 +2,38 @@
 -- Périmètre : 1997–2026, 5 circuits (Monza, Monaco, Spa-Francorchamps, Silverstone, Suzuka)
 
 CREATE TABLE IF NOT EXISTS "pays" (
-    "id_pays" INT AUTOINCREMENT,
+    "id_pays" VARCHAR(2) NOT NULL,
     "nom_pays" VARCHAR(255) NOT NULL,
-    "url_drapeau" TEXT NOT NULL,
+    "url_drapeau" TEXT,
     PRIMARY KEY ("id_pays")
 );
 
 CREATE TABLE IF NOT EXISTS "circuits" (
-    "id_circuit" INT AUTOINCREMENT,
+    "id_circuit" INT NOT NULL,
     "nom_circuit" VARCHAR(255) NOT NULL,
-    "id_pays" INT NOT NULL,
-    "url_img_circuit" TEXT NOT NULL,
+    "nom_officiel" VARCHAR(255) NOT NULL,
+    "id_pays" VARCHAR(2) NOT NULL,
+    "url_img_circuit" TEXT,
     PRIMARY KEY ("id_circuit"),
     CONSTRAINT "fk_circuits_pays" FOREIGN KEY ("id_pays") REFERENCES "pays" ("id_pays")
 );
 
 CREATE TABLE IF NOT EXISTS "pilotes" (
-    "id_pilote" INT AUTOINCREMENT,
+    "id_pilote" INT NOT NULL,
     "nom_pilote" VARCHAR(255) NOT NULL,
     "prenom_pilote" VARCHAR(255) NOT NULL,
-    "id_pays" INT NOT NULL,
-    "url_img_casque" TEXT NOT NULL,
+    "id_pays" VARCHAR(2) NOT NULL,
+    "url_img_casque" TEXT,
     PRIMARY KEY ("id_pilote"),
     CONSTRAINT "fk_pilotes_pays" FOREIGN KEY ("id_pays") REFERENCES "pays" ("id_pays")
 );
 
 CREATE TABLE IF NOT EXISTS "ecuries" (
-    "id_ecurie" INT AUTOINCREMENT,
-    "id_pays" INT NOT NULL,
+    "id_ecurie" INT NOT NULL,
+    "id_pays" VARCHAR(2) NOT NULL,
     "nom_ecurie" VARCHAR(255) NOT NULL,
-    "code_couleur" VARCHAR(10) NOT NULL,
-    "url_logo" TEXT NOT NULL,
+    "code_couleur" VARCHAR(10),
+    "url_logo" TEXT,
     PRIMARY KEY ("id_ecurie"),
     CONSTRAINT "fk_ecuries_pays" FOREIGN KEY ("id_pays") REFERENCES "pays" ("id_pays")
 );
@@ -54,7 +55,7 @@ CREATE TABLE IF NOT EXISTS "saisons" (
 );
 
 CREATE TABLE IF NOT EXISTS "grand_prix" (
-    "id_grand_prix" INT AUTOINCREMENT,
+    "id_grand_prix" INT NOT NULL,
     "id_saison" INT NOT NULL,
     "id_circuit" INT NOT NULL,
     "nom_grand_prix" VARCHAR(255) NOT NULL,
@@ -65,7 +66,7 @@ CREATE TABLE IF NOT EXISTS "grand_prix" (
 );
 
 CREATE TABLE IF NOT EXISTS "status" (
-    "id_statu" INT AUTOINCREMENT,
+    "id_statu" INT NOT NULL,
     "libelle_statu" VARCHAR(255) NOT NULL,
     PRIMARY KEY ("id_statu")
 );

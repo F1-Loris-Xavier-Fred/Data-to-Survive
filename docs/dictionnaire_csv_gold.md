@@ -1,18 +1,20 @@
-# Dictionnaire CSV gold
-Dictionnaires des CSV filtrés et nettoyés
+# Dictionnaire CSV Gold
+Dictionnaires des CSV filtrés et nettoyés de la couche `data/03_gold/` (modèle V3 — `F1_Data`).
+
+---
 
 ## CSV : circuits.csv
 
 Script : `clean_circuits.ipynb`  
-data silver : `circuits.csv` | `traces_drapeaux_circuits.csv` | `countries.csv`  
-data gold : `circuits.csv`  
+Data silver : `circuits.csv` | `traces_drapeaux_circuits.csv` | `countries.csv`  
+Data gold : `circuits.csv`  
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
 | `id_circuit` | `INT` | `PK, AUTOINCREMENT` | Identifiant du circuit |
 | `nom_circuit` | `VARCHAR(255)` | `NOT NULL` | Slug / nom normalisé du circuit (ex. `spa`) |
 | `nom_officiel` | `VARCHAR(255)` | `NOT NULL` | Nom officiel du circuit |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL` | Code pays ISO 3166-1 alpha-2 en minuscules (`countries.csv` / `traces_drapeaux_circuits.csv`) |
+| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (`MC`, `GB`, `BE`, `IT`, `JP`) |
 | `url_img_circuit` | `TEXT` | `NULL` | URL du visuel / tracé du circuit |
 
 ---
@@ -20,44 +22,60 @@ data gold : `circuits.csv`
 ## CSV : pilotes.csv
 
 Script : `clean_drivers.ipynb`  
-data silver : `drivers.csv` | `countries.csv` (+ optionnel `url_casques.csv`)  
-data gold : `pilotes.csv`  
+Data silver : `drivers.csv` | `countries.csv` (+ optionnel `url_casques.csv`)  
+Data gold : `pilotes.csv`  
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
 | `id_pilote` | `INT` | `PK, AUTOINCREMENT` | Identifiant du pilote |
 | `nom_pilote` | `VARCHAR(255)` | `NOT NULL` | Nom de famille |
 | `prenom_pilote` | `VARCHAR(255)` | `NOT NULL` | Prénom |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL` | Code pays ISO 3166-1 alpha-2 en minuscules via `countries.csv` (`alpha_2_code`) |
+| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 via `countries.csv` (`alpha_2_code`) |
 | `url_img_casque` | `TEXT` | `NULL` | URL du visuel casque |
+
+---
+
+## CSV : grand_prix.csv
+
+Script : `clean_lap_times.ipynb`  
+Data silver : `races.csv` | `circuits.csv`  
+Data gold : `grand_prix.csv`  
+
+| Colonne | Type | Contraintes | Source / Description |
+| :--- | :--- | :--- | :--- |
+| `id_grand_prix` | `INT` | `PK, AUTOINCREMENT` | Identifiant du Grand Prix (`raceId`) |
+| `id_saison` | `INT` | `NOT NULL, FK -> saisons.id_saison` | Saison (`year`, filtrée sur `1997–2026`) |
+| `id_circuit` | `INT` | `NOT NULL, FK -> circuits.id_circuit` | Identifiant du circuit (`circuitId`, filtré sur les 5 circuits) |
+| `nom_grand_prix` | `VARCHAR(255)` | `NOT NULL` | Nom du Grand Prix (`name`) |
+| `date_grand_prix` | `DATE` | `NOT NULL` | Date du Grand Prix (`date`) |
 
 ---
 
 ## CSV : status.csv
 
 Script : `clean_status.ipynb`  
-data silver : `status.csv`  
-data gold : `status.csv`  
+Data silver : `status.csv`  
+Data gold : `status.csv`  
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_statu` | `INT` | `PK, AUTOINCREMENT` | Identifiant du statu |
-| `libelle_statu` | `VARCHAR(255)` | `NOT NULL` | Libellé du statu |
+| `id_statu` | `INT` | `PK, AUTOINCREMENT` | Identifiant du statu (`statusId`) |
+| `libelle_statu` | `VARCHAR(255)` | `NOT NULL` | Libellé du statu (`status`) |
 
 ---
 
 ## CSV : resultats_laps.csv
 
 Script : `clean_lap_times.ipynb`  
-data silver : `lap_times.csv` | `races.csv` | `results.csv`  
-data gold : `circuits.csv` | `status.csv` -> `resultats_laps.csv`  
+Data silver : `lap_times.csv` | `races.csv` | `results.csv`  
+Data gold : `circuits.csv` | `status.csv` -> `resultats_laps.csv`  
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `INT` | `PK (1/3), NOT NULL, FK -> grand_prix.id_grand_prix` | Grand Prix |
-| `id_pilote` | `INT` | `PK (2/3), NOT NULL, FK -> pilotes.id_pilote` | Pilote |
-| `id_lap` | `INT` | `PK (3/3), NOT NULL` | Numéro de tour |
-| `id_ecurie` | `INT` | `NOT NULL, FK -> ecuries.id_ecurie` | Écurie |
-| `id_statu` | `INT` | `NOT NULL, FK -> status.id_statu` | statu de fin de course |
-| `lap_time` | `TIME` | `NULL` | Temps du tour |
+| `id_grand_prix` | `INT` | `PK (1/3), NOT NULL, FK -> grand_prix.id_grand_prix` | Grand Prix (`raceId`) |
+| `id_pilote` | `INT` | `PK (2/3), NOT NULL, FK -> pilotes.id_pilote` | Pilote (`driverId`) |
+| `id_lap` | `INT` | `PK (3/3), NOT NULL` | Numéro de tour (`lap`) |
+| `id_ecurie` | `INT` | `NOT NULL, FK -> ecuries.id_ecurie` | Écurie (`constructorId`) |
+| `id_statu` | `INT` | `NOT NULL, FK -> status.id_statu` | Statu de fin de course (`statusId`) |
+| `lap_time` | `TIME` | `NULL` | Temps du tour (`time` / `milliseconds`) |
 | `lap_avg_speed` | `FLOAT` | `NULL` | Vitesse moyenne sur le tour |
