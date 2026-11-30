@@ -60,7 +60,7 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 
 ---
 
-## 🗄️ Architecture de la base de données
+## 🗄️ Architecture de la base de données (`F1_Data`)
 
 | Nom | Description |
 | :--- | :--- |
@@ -72,7 +72,7 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 | **`saisons`** | Saisons rattachées aux réglementations (`id_saison`, `id_reglementation`) |
 | **`grand_prix`** | Grands Prix disputés sur le périmètre retenu (`id_grand_prix`, `id_saison`, `id_circuit`, `nom_grand_prix`, `date_grand_prix`) |
 | **`status`** | Status de fin de course (`id_statu`, `libelle_statu`) |
-| **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time`, `lap_avg_speed`) |
+| **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time`, `lap_length`) |
 | **`users`** | Comptes et rôles applicatifs (`id_user`, `nom_user`, `mdp_user`, `role`) |
 
 ---
@@ -122,6 +122,8 @@ Data-to-Survive/
 ├── app.py                   # Point d'entrée de l'application Streamlit
 ├── README.md
 └── requirements.txt         # Dépendances Python
+```
+
 ---
 
 ## 🚀 Lancement de l'application

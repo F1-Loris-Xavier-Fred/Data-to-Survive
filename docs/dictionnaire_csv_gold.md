@@ -1,5 +1,5 @@
 # Dictionnaire CSV Gold
-Dictionnaires des CSV filtrés et nettoyés de la couche `data/03_gold/` (modèle V3 — `F1_Data`).
+Dictionnaires des CSV filtrés et nettoyés de la couche `data/03_gold/` (`F1_Data`).
 
 ---
 
@@ -67,7 +67,7 @@ Data gold : `status.csv`
 ## CSV : resultats_laps.csv
 
 Script : `clean_lap_times.ipynb`  
-Data silver : `lap_times.csv` | `races.csv` | `results.csv`  
+Data silver : `lap_times.csv` | `races.csv` | `results.csv` | `f1db-races.csv`  
 Data gold : `circuits.csv` | `status.csv` -> `resultats_laps.csv`  
 
 | Colonne | Type | Contraintes | Source / Description |
@@ -78,4 +78,4 @@ Data gold : `circuits.csv` | `status.csv` -> `resultats_laps.csv`
 | `id_ecurie` | `INT` | `NOT NULL, FK -> ecuries.id_ecurie` | Écurie (`constructorId`) |
 | `id_statu` | `INT` | `NOT NULL, FK -> status.id_statu` | Statu de fin de course (`statusId`) |
 | `lap_time` | `TIME` | `NULL` | Temps du tour (`time` / `milliseconds`) |
-| `lap_avg_speed` | `FLOAT` | `NULL` | Vitesse moyenne sur le tour |
+| `lap_length` | `FLOAT` | `NULL` | Longueur du tour en km (`courseLength`) |

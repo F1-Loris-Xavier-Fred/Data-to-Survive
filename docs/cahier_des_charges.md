@@ -43,7 +43,7 @@
 
 * **`data/01_bronze/` (Brut) :** Stockage des archives `.zip` et des exports CSV bruts non modifiés.
 * **`data/02_silver/` (Intermédiaire) :** Extraction, remplacement des valeurs nulles spécifiques (`\N` -> `NaN`), filtrage strict sur `1997–2026` et les 5 circuits (`Monza`, `Monaco`, `Spa-Francorchamps`, `Silverstone`, `Suzuka`), et harmonisation des clés (dont `countries.csv` pour `alpha_2_code`).
-* **`data/03_gold/` (Prêt pour Snowflake) :** Production des tables normalisées du modèle** (`pays`, `circuits`, `ecuries`, `pilotes`, `reglementations`, `saisons`, `grand_prix`, `status`, `resultats_laps`, `users`) avec formatage des chronos au tour (`lap_time` en `TIME`) et calcul de la vitesse moyenne au tour (`lap_avg_speed`).
+* **`data/03_gold/` (Prêt pour Snowflake) :** Production des tables normalisées du modèle **`F1_Data`** (`pays`, `circuits`, `ecuries`, `pilotes`, `reglementations`, `saisons`, `grand_prix`, `status`, `resultats_laps`, `users`) avec formatage des chronos au tour (`lap_time` en `TIME`) et longueur du tracé au tour (`lap_length`).
 
 ---
 

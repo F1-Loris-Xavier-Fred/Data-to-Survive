@@ -1,6 +1,6 @@
 # Dictionnaire des données — Data to Survive
 
-Modèle relationnel cible pour le projet **Data to Survive (1997–2026)**, alimenté depuis la couche **`data/03_gold/`**, filtré sur 5 circuits (**Monza, Monaco, Spa-Francorchamps, Silverstone, Suzuka**) et centré sur l'**Axe 1 : Vitesse & Chronos**.
+Modèle relationnel cible (**`F1_Data`**) pour le projet **Data to Survive (1997–2026)**, alimenté depuis la couche **`data/03_gold/`**, filtré sur 5 circuits (**Monza, Monaco, Spa-Francorchamps, Silverstone, Suzuka**) et centré sur l'**Axe 1 : Vitesse & Chronos**.
 
 ---
 
@@ -111,4 +111,4 @@ Performances tour par tour par Grand Prix et par pilote. Clé primaire composite
 | `id_ecurie` | `INT` | `NOT NULL, FK -> ecuries.id_ecurie` | Écurie |
 | `id_statu` | `INT` | `NOT NULL, FK -> status.id_statu` | Statu de fin de course |
 | `lap_time` | `TIME` | `NULL` | Temps du tour |
-| `lap_avg_speed` | `FLOAT` | `NULL` | Vitesse moyenne sur le tour |
+| `lap_length` | `FLOAT` | `NULL` | Longueur du tour en km |

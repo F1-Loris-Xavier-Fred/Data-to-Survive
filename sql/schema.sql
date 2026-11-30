@@ -1,4 +1,4 @@
--- Schéma relationnel — Snowflake
+-- Schéma relationnel — Snowflake (F1_Data)
 -- Périmètre : 1997–2026, 5 circuits (Monza, Monaco, Spa-Francorchamps, Silverstone, Suzuka)
 
 CREATE TABLE IF NOT EXISTS "pays" (
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS "resultats_laps" (
     "id_ecurie" INT NOT NULL,
     "id_statu" INT NOT NULL,
     "lap_time" TIME,
-    "lap_avg_speed" FLOAT,
+    "lap_length" FLOAT,
     PRIMARY KEY ("id_grand_prix", "id_pilote", "id_lap"),
     CONSTRAINT "fk_resultats_laps_grand_prix" FOREIGN KEY ("id_grand_prix") REFERENCES "grand_prix" ("id_grand_prix"),
     CONSTRAINT "fk_resultats_laps_pilotes" FOREIGN KEY ("id_pilote") REFERENCES "pilotes" ("id_pilote"),
