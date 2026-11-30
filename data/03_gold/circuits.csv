@@ -1,6 +1,168 @@
-id_circuit,nom_circuit,nom_officiel,id_pays,url_img_circuit
-6,monaco,Circuit de Monaco,MC,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/paoa2dibpe6ahdtueixu"
-9,silverstone,Silverstone Circuit,GB,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/br99wj9obbe1e7csht30"
-13,spa,Circuit de Spa-Francorchamps,BE,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/t3mrnel2yc70uzjlvp3d"
-14,monza,Autodromo Nazionale di Monza,IT,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/ilxcwsqqpbvb1dciw9wv"
-22,suzuka,Suzuka Circuit,JP,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/rxu1tjqxezq1h6ruckgr"
+id_ecurie,ref_ecurie,nom_ecurie,nationality
+,alfaromeo,,
+,alfaromeo,,
+,alfaromeo,,
+,alfaromeo,,
+,alfaromeo,,
+213.0,alphatauri,AlphaTauri,Italian
+213.0,alphatauri,AlphaTauri,Italian
+213.0,alphatauri,AlphaTauri,Italian
+213.0,alphatauri,AlphaTauri,Italian
+213.0,alphatauri,AlphaTauri,Italian
+214.0,alpine,Alpine F1 Team,French
+214.0,alpine,Alpine F1 Team,French
+214.0,alpine,Alpine F1 Team,French
+214.0,alpine,Alpine F1 Team,French
+214.0,alpine,Alpine F1 Team,French
+21.0,arrows,Arrows,British
+21.0,arrows,Arrows,British
+117.0,astonmartin,Aston Martin,British
+117.0,astonmartin,Aston Martin,British
+117.0,astonmartin,Aston Martin,British
+117.0,astonmartin,Aston Martin,British
+117.0,astonmartin,Aston Martin,British
+117.0,astonmartin,Aston Martin,British
+216.0,audi,Audi,German
+216.0,audi,Audi,German
+216.0,audi,Audi,German
+216.0,audi,Audi,German
+216.0,audi,Audi,German
+16.0,bar,BAR,British
+16.0,bar,BAR,British
+16.0,bar,BAR,British
+16.0,bar,BAR,British
+16.0,bar,BAR,British
+22.0,benetton,Benetton,Italian
+22.0,benetton,Benetton,Italian
+22.0,benetton,Benetton,Italian
+22.0,benetton,Benetton,Italian
+22.0,benetton,Benetton,Italian
+2.0,bmwsauber,BMW Sauber,German
+2.0,bmwsauber,BMW Sauber,German
+2.0,bmwsauber,BMW Sauber,German
+2.0,bmwsauber,BMW Sauber,German
+2.0,bmwsauber,BMW Sauber,German
+23.0,brawn,Brawn,British
+23.0,brawn,Brawn,British
+23.0,brawn,Brawn,British
+23.0,brawn,Brawn,British
+23.0,brawn,Brawn,British
+207.0,caterham,Caterham,Malaysian
+207.0,caterham,Caterham,Malaysian
+10.0,forceindia,Force India,Indian
+10.0,forceindia,Force India,Indian
+10.0,forceindia,Force India,Indian
+10.0,forceindia,Force India,Indian
+10.0,forceindia,Force India,Indian
+10.0,forceindia,Force India,Indian
+11.0,honda,Honda,Japanese
+11.0,honda,Honda,Japanese
+11.0,honda,Honda,Japanese
+11.0,honda,Honda,Japanese
+11.0,honda,Honda,Japanese
+19.0,jaguar,Jaguar,British
+19.0,jaguar,Jaguar,British
+19.0,jaguar,Jaguar,British
+17.0,jordan,Jordan,Irish
+17.0,jordan,Jordan,Irish
+17.0,jordan,Jordan,Irish
+17.0,jordan,Jordan,Irish
+17.0,jordan,Jordan,Irish
+17.0,jordan,Jordan,Irish
+,kicksauber,,
+,kicksauber,,
+,kicksauber,,
+,kicksauber,,
+,kicksauber,,
+208.0,lotusf1,Lotus F1,British
+208.0,lotusf1,Lotus F1,British
+208.0,lotusf1,Lotus F1,British
+208.0,lotusf1,Lotus F1,British
+208.0,lotusf1,Lotus F1,British
+205.0,lotusracing,Lotus,Malaysian
+205.0,lotusracing,Lotus,Malaysian
+209.0,manor,Manor Marussia,British
+209.0,manor,Manor Marussia,British
+209.0,manor,Manor Marussia,British
+206.0,marussia,Marussia,Russian
+206.0,marussia,Marussia,Russian
+206.0,marussia,Marussia,Russian
+131.0,mercedes,Mercedes,German
+131.0,mercedes,Mercedes,German
+131.0,mercedes,Mercedes,German
+131.0,mercedes,Mercedes,German
+131.0,mercedes,Mercedes,German
+,midland,,
+,midland,,
+,midland,,
+,midland,,
+,midland,,
+,midland,,
+18.0,minardi,Minardi,Italian
+18.0,minardi,Minardi,Italian
+18.0,minardi,Minardi,Italian
+18.0,minardi,Minardi,Italian
+18.0,minardi,Minardi,Italian
+20.0,prost,Prost,French
+20.0,prost,Prost,French
+,racingbulls,,
+,racingbulls,,
+,racingbulls,,
+,racingbulls,,
+,racingbulls,,
+211.0,racingpoint,Racing Point,British
+211.0,racingpoint,Racing Point,British
+211.0,racingpoint,Racing Point,British
+211.0,racingpoint,Racing Point,British
+211.0,racingpoint,Racing Point,British
+211.0,racingpoint,Racing Point,British
+215.0,rb,RB F1 Team,Italian
+215.0,rb,RB F1 Team,Italian
+215.0,rb,RB F1 Team,Italian
+215.0,rb,RB F1 Team,Italian
+215.0,rb,RB F1 Team,Italian
+9.0,redbull,Red Bull,Austrian
+9.0,redbull,Red Bull,Austrian
+9.0,redbull,Red Bull,Austrian
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+4.0,renault,Renault,French
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+15.0,sauber,Sauber,Swiss
+12.0,spyker,Spyker,Dutch
+12.0,spyker,Spyker,Dutch
+12.0,spyker,Spyker,Dutch
+12.0,spyker,Spyker,Dutch
+12.0,spyker,Spyker,Dutch
+12.0,spyker,Spyker,Dutch
+24.0,stewart,Stewart,British
+24.0,stewart,Stewart,British
+24.0,stewart,Stewart,British
+5.0,tororosso,Toro Rosso,Italian
+5.0,tororosso,Toro Rosso,Italian
+5.0,tororosso,Toro Rosso,Italian
+5.0,tororosso,Toro Rosso,Italian
+5.0,tororosso,Toro Rosso,Italian
+25.0,tyrrell,Tyrrell,British
+25.0,tyrrell,Tyrrell,British
+25.0,tyrrell,Tyrrell,British
+25.0,tyrrell,Tyrrell,British
+25.0,tyrrell,Tyrrell,British
+166.0,virgin,Virgin,British
+166.0,virgin,Virgin,British
+166.0,virgin,Virgin,British
