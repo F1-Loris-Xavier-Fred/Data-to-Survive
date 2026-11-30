@@ -33,10 +33,11 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 
 ## 📦 Source des données
 
-### Datasets utilisés
+### Datasets utilisés (licence | date d'extraction)
 
-* **TracingInsights RaceData (`TracingInsights/RaceData`) :** <https://github.com/TracingInsights/RaceData> (Licence CC0-1.0)
-* **F1DB :** <https://github.com/f1db/f1db> (Licence CC-BY-4.0)
+* **TracingInsights RaceData (`TracingInsights/RaceData`) :** <https://github.com/TracingInsights/RaceData> (Licence CC0-1.0) | (extrait le : 24/11/2026)  
+* **F1DB :** <https://github.com/f1db/f1db> (Licence CC-BY-4.0) | (extrait le : 24/11/2026)  
+* **Country List :** <https://github.com/Imagin-io/country-nationality-list/tree/master> (ISO 3166-1) | (extrait le : 30/11/2026)
 
 ### Fichiers CSV utilisés par source
 
@@ -54,6 +55,8 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 * **`f1db-races-fastest-laps.csv`** : meilleurs tours par pilote et par course (`raceId`, `driverId`, `lap`, `time`, `timeMillis`).
 * **`f1db-constructors-chronology.csv`** : filiation et chronologie des écuries (`parentConstructorId`, `constructorId`, `yearFrom`, `yearTo`).
 
+#### 3. `Country List` (`data/01_bronze/dataset_6.zip` et `data/02_silver/`)
+* **`countries.csv`** : référentiel ISO 3166-1 reliant pays et nationalités (`num_code`, `alpha_2_code`, `alpha_3_code`, `en_short_name`, `nationality`), utilisé pour associer les nationalités (`pilotes`, `ecuries`) et les pays (`circuits`) aux codes pays à 2 lettres (`id_pays`, ex. `French` -> `fr`).
 ---
 
 ## 🗄️ Architecture de la base de données (V3 — `F1_Data`)
