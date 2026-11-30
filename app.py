@@ -9,30 +9,27 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Data to Survive — F1 (1997–2026)",
+    page_title="Data to Survive — F1 Performance",
     page_icon="🏎️",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-from onglets import accueil, circuits, ecuries, vitesse
+from onglets import accueil, circuits, ecuries, entonnoir, vitesse
+from onglets.circuits import formater_nom_circuit
 
 GOLD_DIR = Path("data/03_gold")
 
-CIRCUITS_5 = [
-    "Monza",
-    "Monaco",
-    "Spa-Francorchamps",
-    "Silverstone",
-    "Suzuka",
-]
+CIRCUITS_CIBLES_SLUGS = {"monza", "monaco", "spa", "silverstone", "suzuka"}
 
-ERES_REGLEMENTAIRES = {
-    "Toutes les ères (1997–2026)": (1997, 2026),
+ERES = {
+    "Toute l'ère moderne (1997–2026)": (1997, 2026),
+    "Tout l'historique disponible": None,
     "V10 (1997–2005)": (1997, 2005),
     "V8 (2006–2013)": (2006, 2013),
-    "Hybride V6 — Gen 1 (2014–2016)": (2014, 2016),
-    "Aéro Large & Hybride (2017–2021)": (2017, 2021),
-    "Effet de Sol (2022–2026)": (2022, 2026),
+    "V6 Hybride (2014–2016)": (2014, 2016),
+    "Aéro (2017–2021)": (2017, 2021),
+    "Effet de sol (2022–2025)": (2022, 2025),
 }
 
 
@@ -46,95 +43,216 @@ def charger_css(chemin: str = "assets/style.css") -> None:
 
 
 @st.cache_data
-def charger_circuits_gold() -> pd.DataFrame:
-    chemin = GOLD_DIR / "circuits.csv"
-    if not chemin.exists():
-        return pd.DataFrame(columns=["id_circuit", "nom_circuit", "id_pays"])
-    return pd.read_csv(chemin, encoding="utf-8")
+def charger_donnees_gold() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    circuits_path = GOLD_DIR / "circuits.csv"
+    gp_path = GOLD_DIR / "grand_prix.csv"
+    status_path = GOLD_DIR / "status.csv"
+    laps_path = GOLD_DIR / "resultats_laps.csv"
+    ecuries_path = GOLD_DIR / "ecuries.csv"
 
+    df_circuits = pd.read_csv(circuits_path, encoding="utf-8") if circuits_path.exists() else pd.DataFrame()
+    df_gp = pd.read_csv(gp_path, encoding="utf-8") if gp_path.exists() else pd.DataFrame()
+    df_status = pd.read_csv(status_path, encoding="utf-8") if status_path.exists() else pd.DataFrame()
+    df_laps = pd.read_csv(laps_path, encoding="utf-8", low_memory=False) if laps_path.exists() else pd.DataFrame()
+    df_ecuries = pd.read_csv(ecuries_path, encoding="utf-8") if ecuries_path.exists() else pd.DataFrame()
 
-@st.cache_data
-def charger_status_gold() -> pd.DataFrame:
-    chemin = GOLD_DIR / "status.csv"
-    if not chemin.exists():
-        return pd.DataFrame(columns=["id_statu", "libelle_statu"])
-    return pd.read_csv(chemin, encoding="utf-8")
+    if not df_circuits.empty:
+        df_circuits["label_circuit"] = df_circuits.apply(
+            lambda r: formater_nom_circuit(r.get("nom_circuit", ""), r.get("nom_officiel")),
+            axis=1,
+        )
+
+    if not df_laps.empty and not df_gp.empty:
+        df_laps = df_laps.merge(
+            df_gp[["id_grand_prix", "id_saison", "id_circuit", "nom_grand_prix", "date_grand_prix"]],
+            on="id_grand_prix",
+            how="left",
+        )
+        df_laps["annee"] = pd.to_numeric(df_laps["id_saison"], errors="coerce")
+
+    return df_circuits, df_gp, df_status, df_laps, df_ecuries
 
 
 charger_css()
-
-df_circuits_gold = charger_circuits_gold()
-df_status_gold = charger_status_gold()
-
+df_circuits, df_gp, df_status, df_laps, df_ecuries = charger_donnees_gold()
 # =============================================================================
 # BARRE LATÉRALE
 # =============================================================================
 logo_texte_path = Path("assets/logo_text_color.png")
 if logo_texte_path.exists():
     st.sidebar.image(str(logo_texte_path), use_container_width=True)
+else:
+    st.sidebar.caption("Vitesse pure & Chronos en course")
 
-st.sidebar.header("Filtres")
+st.sidebar.divider()
+st.sidebar.subheader("Filtres")
 
-options_circuits = (
-    sorted(df_circuits_gold["nom_circuit"].dropna().unique().tolist())
-    if not df_circuits_gold.empty
-    else CIRCUITS_5
-)
-circuits_choisis = st.sidebar.multiselect(
+if not df_circuits.empty:
+    label_to_ids = (
+        df_circuits.groupby("label_circuit")["id_circuit"].apply(list).to_dict()
+    )
+    tous_circuits = sorted(label_to_ids.keys())
+    circuits_cibles = sorted(
+        df_circuits.loc[
+            df_circuits["nom_circuit"].astype(str).str.strip().str.lower().isin(CIRCUITS_CIBLES_SLUGS),
+            "label_circuit",
+        ]
+        .dropna()
+        .unique()
+        .tolist()
+    ) or tous_circuits
+else:
+    label_to_ids = {}
+    tous_circuits = ["Monza", "Monaco", "Spa-Francorchamps", "Silverstone", "Suzuka"]
+    circuits_cibles = tous_circuits
+
+perimetre_circuits = st.sidebar.selectbox(
     "Circuits",
-    options=options_circuits,
-    default=options_circuits,
+    options=[
+        "Nos 5 circuits cibles",
+        "Tous les circuits",
+        "Sélection personnalisée",
+    ],
+    index=0,
 )
 
-ere_choisie = st.sidebar.selectbox(
-    "Ère réglementaire",
-    options=list(ERES_REGLEMENTAIRES.keys()),
-)
-annee_min, annee_max = ERES_REGLEMENTAIRES[ere_choisie]
+if perimetre_circuits == "Nos 5 circuits cibles":
+    circuits_selectionnes = circuits_cibles
+elif perimetre_circuits == "Tous les circuits":
+    circuits_selectionnes = tous_circuits
+else:
+    circuits_selectionnes = st.sidebar.multiselect(
+        "Circuits",
+        options=tous_circuits,
+        default=circuits_cibles,
+    )
 
-debut, fin = st.sidebar.slider(
+ere_choisie = st.sidebar.selectbox("Ère de réglementation", options=list(ERES.keys()), index=0)
+
+if not df_gp.empty and "id_saison" in df_gp.columns:
+    annee_min = int(df_gp["id_saison"].min())
+    annee_max = int(df_gp["id_saison"].max())
+elif not df_laps.empty and "annee" in df_laps.columns and df_laps["annee"].notna().any():
+    annee_min = int(df_laps["annee"].min())
+    annee_max = int(df_laps["annee"].max())
+else:
+    annee_min, annee_max = 1997, 2026
+
+if ERES[ere_choisie] is None:
+    plage_defaut = (annee_min, annee_max)
+else:
+    plage_defaut = (
+        max(annee_min, ERES[ere_choisie][0]),
+        min(annee_max, ERES[ere_choisie][1]),
+    )
+
+if plage_defaut[0] > plage_defaut[1]:
+    plage_defaut = (annee_min, annee_max)
+
+annees_selectionnees = st.sidebar.slider(
     "Plage de saisons",
     min_value=annee_min,
     max_value=annee_max,
-    value=(annee_min, annee_max),
+    value=plage_defaut,
 )
 
-uniquement_termines = st.sidebar.checkbox(
-    "Courses / tours validés uniquement",
-    value=False,
-)
-
-st.sidebar.markdown("<br>", unsafe_allow_html=True)
-st.sidebar.info(
-    "Périmètre : 1997–2026 sur Monza, Monaco, Spa-Francorchamps, Silverstone et Suzuka.\n\n"
-)
+uniquement_termines = st.sidebar.checkbox("Courses / tours validés uniquement", value=True)
+exclure_tours_lents = st.sidebar.checkbox("Exclure les 2 premiers tours et le dernier tour", value=True)
 
 # =============================================================================
-# EN-TÊTE & ONGLETS
+# FILTRAGE DYNAMIQUE
+# =============================================================================
+debut, fin = annees_selectionnees
+circuits_actifs = circuits_selectionnes or []
+ids_circuits_actifs = [
+    cid for lbl in circuits_actifs for cid in label_to_ids.get(lbl, [])
+]
+
+# Statuts considérés comme course terminée / classée (Finished + +X Lap(s))
+if not df_status.empty and {"id_statu", "libelle_statu"}.issubset(df_status.columns):
+    mask_valide = df_status["libelle_statu"].astype(str).str.match(
+        r"^(Finished|\+\d+\s+Laps?)$", case=False, na=False
+    )
+    ids_status_valides = set(df_status.loc[mask_valide, "id_statu"].tolist()) or {1}
+else:
+    ids_status_valides = {1}
+
+df_gp_filtre = df_gp.copy()
+if not df_gp_filtre.empty:
+    df_gp_filtre = df_gp_filtre[df_gp_filtre["id_saison"].between(debut, fin)]
+    if perimetre_circuits != "Tous les circuits":
+        if ids_circuits_actifs:
+            df_gp_filtre = df_gp_filtre[df_gp_filtre["id_circuit"].isin(ids_circuits_actifs)]
+        else:
+            df_gp_filtre = df_gp_filtre.iloc[0:0]
+
+df_laps_annees = pd.DataFrame()
+df_laps_circuits = pd.DataFrame()
+df_laps_filtres = pd.DataFrame()
+
+if not df_laps.empty and "annee" in df_laps.columns:
+    df_laps_annees = df_laps[df_laps["annee"].between(debut, fin)]
+
+    if perimetre_circuits == "Tous les circuits":
+        df_laps_circuits = df_laps_annees
+    elif ids_circuits_actifs and "id_circuit" in df_laps_annees.columns:
+        df_laps_circuits = df_laps_annees[df_laps_annees["id_circuit"].isin(ids_circuits_actifs)]
+    else:
+        df_laps_circuits = df_laps_annees.iloc[0:0]
+
+    if uniquement_termines and "id_statu" in df_laps_circuits.columns:
+        df_laps_filtres = df_laps_circuits[df_laps_circuits["id_statu"].isin(ids_status_valides)]
+    else:
+        df_laps_filtres = df_laps_circuits
+
+if perimetre_circuits == "Tous les circuits":
+    nb_circuits_affiches = (
+        int(df_laps_circuits["id_circuit"].nunique())
+        if not df_laps_circuits.empty and "id_circuit" in df_laps_circuits.columns
+        else int(df_circuits["id_circuit"].nunique()) if not df_circuits.empty else 0
+    )
+else:
+    nb_circuits_affiches = len(circuits_actifs)
+
+# =============================================================================
+# CONTENU PRINCIPAL
 # =============================================================================
 st.title("Data to Survive — Vitesse & Chronos F1")
 
 contexte = {
-    "circuits": circuits_choisis or options_circuits,
+    "circuits": circuits_actifs,
+    "nb_circuits_affiches": nb_circuits_affiches,
+    "perimetre_circuits": perimetre_circuits,
+    "ids_circuits": None if perimetre_circuits == "Tous les circuits" else ids_circuits_actifs,
     "ere": ere_choisie,
-    "annees": (debut, fin),
+    "nb_eres": len(ERES) - 2,
+    "annees": annees_selectionnees,
     "uniquement_termines": uniquement_termines,
-    "df_circuits": df_circuits_gold,
-    "df_status": df_status_gold,
+    "exclure_tours_lents": exclure_tours_lents,
+    "df_circuits": df_circuits,
+    "df_grand_prix": df_gp_filtre,
+    "df_status": df_status,
+    "df_laps_total": df_laps,
+    "df_laps_annees": df_laps_annees,
+    "df_laps_circuits": df_laps_circuits,
+    "df_laps_filtres": df_laps_filtres,
 }
 
-onglet1, onglet2, onglet3, onglet4 = st.tabs(
-    ["Accueil", "Vitesse & Chronos", "Circuits", "Écuries"]
+tab_accueil, tab_entonnoir, tab_vitesse, tab_circuits, tab_ecuries = st.tabs(
+    ["Accueil", "Entonnoir", "Vitesse & Chronos", "Circuits", "Écuries"]
 )
 
-with onglet1:
+with tab_accueil:
     accueil.afficher(contexte)
 
-with onglet2:
+with tab_entonnoir:
+    entonnoir.afficher(contexte)
+
+with tab_vitesse:
     vitesse.afficher(contexte)
 
-with onglet3:
+with tab_circuits:
     circuits.afficher(contexte)
 
-with onglet4:
+with tab_ecuries:
     ecuries.afficher(contexte)
