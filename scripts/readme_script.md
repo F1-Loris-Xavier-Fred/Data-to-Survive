@@ -37,6 +37,6 @@ clean_lap_times.ipynb
 clean_status.ipynb
     -> nettoyage : 02_silver/status.csv
     -> création : 03_gold/status.csv
-- Charge les 141 statuts et renomme statusId -> id_statu et status -> libelle_statu
+- Charge les 141 status et renomme statusId -> id_statu et status -> libelle_statu
 - Nettoie les libellés (strip, suppression des vides/nuls/doublons sur id_statu), trie et caste id_statu en int
 - Exporte status.csv

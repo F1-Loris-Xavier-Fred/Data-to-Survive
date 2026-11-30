@@ -13,7 +13,7 @@ def afficher(contexte: dict) -> None:
     col2.metric("Plage saisons", f"{debut}–{fin}")
     col3.metric(
         "Filtre validés",
-        "Actif" if contexte["uniquement_termines"] else "Tous statuts",
+        "Actif" if contexte["uniquement_termines"] else "Tous status",
     )
 
     st.info("Graphiques de chronos et vitesses à brancher sur les données Gold d'Axe 1.")

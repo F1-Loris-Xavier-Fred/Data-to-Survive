@@ -57,7 +57,7 @@ def charger_circuits_gold() -> pd.DataFrame:
 def charger_status_gold() -> pd.DataFrame:
     chemin = GOLD_DIR / "status.csv"
     if not chemin.exists():
-        return pd.DataFrame(columns=["id_statut", "libelle_statut"])
+        return pd.DataFrame(columns=["id_statu", "libelle_statu"])
     return pd.read_csv(chemin, encoding="utf-8")
 
 

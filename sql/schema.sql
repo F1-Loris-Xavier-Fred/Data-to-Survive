@@ -65,9 +65,9 @@ CREATE TABLE IF NOT EXISTS "grand_prix" (
 );
 
 CREATE TABLE IF NOT EXISTS "status" (
-    "id_statut" INT AUTOINCREMENT,
-    "libelle_statut" VARCHAR(255) NOT NULL,
-    PRIMARY KEY ("id_statut")
+    "id_statu" INT AUTOINCREMENT,
+    "libelle_statu" VARCHAR(255) NOT NULL,
+    PRIMARY KEY ("id_statu")
 );
 
 CREATE TABLE IF NOT EXISTS "resultats_laps" (
@@ -75,14 +75,14 @@ CREATE TABLE IF NOT EXISTS "resultats_laps" (
     "id_pilote" INT NOT NULL,
     "id_lap" INT NOT NULL,
     "id_ecurie" INT NOT NULL,
-    "id_statut" INT NOT NULL,
+    "id_statu" INT NOT NULL,
     "lap_time" TIME,
     "lap_avg_speed" FLOAT,
     PRIMARY KEY ("id_grand_prix", "id_pilote", "id_lap"),
     CONSTRAINT "fk_resultats_laps_grand_prix" FOREIGN KEY ("id_grand_prix") REFERENCES "grand_prix" ("id_grand_prix"),
     CONSTRAINT "fk_resultats_laps_pilotes" FOREIGN KEY ("id_pilote") REFERENCES "pilotes" ("id_pilote"),
     CONSTRAINT "fk_resultats_laps_ecuries" FOREIGN KEY ("id_ecurie") REFERENCES "ecuries" ("id_ecurie"),
-    CONSTRAINT "fk_resultats_laps_status" FOREIGN KEY ("id_statut") REFERENCES "status" ("id_statut")
+    CONSTRAINT "fk_resultats_laps_status" FOREIGN KEY ("id_statu") REFERENCES "status" ("id_statu")
 );
 
 CREATE TABLE IF NOT EXISTS "users" (

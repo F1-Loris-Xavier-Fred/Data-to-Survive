@@ -41,8 +41,8 @@ data gold : `status.csv`
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_statut` | `INT` | `PK, AUTOINCREMENT` | Identifiant du statut |
-| `libelle_statut` | `VARCHAR(255)` | `NOT NULL` | Libellé du statut |
+| `id_statu` | `INT` | `PK, AUTOINCREMENT` | Identifiant du statu |
+| `libelle_statu` | `VARCHAR(255)` | `NOT NULL` | Libellé du statu |
 
 ---
 
@@ -58,6 +58,6 @@ data gold : `circuits.csv` | `status.csv` -> `resultats_laps.csv`
 | `id_pilote` | `INT` | `PK (2/3), NOT NULL, FK -> pilotes.id_pilote` | Pilote |
 | `id_lap` | `INT` | `PK (3/3), NOT NULL` | Numéro de tour |
 | `id_ecurie` | `INT` | `NOT NULL, FK -> ecuries.id_ecurie` | Écurie |
-| `id_statut` | `INT` | `NOT NULL, FK -> status.id_statut` | Statut de fin de course |
+| `id_statu` | `INT` | `NOT NULL, FK -> status.id_statu` | statu de fin de course |
 | `lap_time` | `TIME` | `NULL` | Temps du tour |
 | `lap_avg_speed` | `FLOAT` | `NULL` | Vitesse moyenne sur le tour |
