@@ -9,27 +9,35 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 ## 🎯 Objectifs du projet (Focus Courses — Axe 1)
 
 * Mesurer l'évolution des temps au tour et des vitesses par circuit, saison et ère réglementaire.
-* Isoler les courses validées via la gestion des statuts d'arrivée afin d'éviter les biais liés aux abandons précoces.
+* Isoler les courses validées via la gestion des status d'arrivée afin d'éviter les biais liés aux abandons précoces.
 * Restituer les analyses via une base relationnelle **Snowflake** et une application interactive **Streamlit**.
 
 ---
 
 ## 📋 Suivi du projet & Organisation
 
-* **Suivi quotidien des tâches (Google Sheets) :** [Tableau de suivi — Data to Survive](https://docs.google.com/spreadsheets/d/1i7hicBHCIE0ChhZ_ZcqStX2iAYfbgVwJfkxkMjlQ4_U/edit?gid=0#gid=0)
-* **Workflow Git :**
-  * `main` : version stable du projet.
-  * `dev` : branche d'intégration commune de l'équipe.
-  * `dev-fred`, `dev-xavier`, `dev-loris` : branches de développement individuelles.
+* **Google Sheets**
+  * Suivi quotidien des tâches -> [Tableau de suivi — Data to Survive](https://docs.google.com/spreadsheets/d/1i7hicBHCIE0ChhZ_ZcqStX2iAYfbgVwJfkxkMjlQ4_U/edit?gid=0#gid=0)
+* **Github**
+  * **Organisation** -> [F1-Loris-Xavier-Fred](https://github.com/F1-Loris-Xavier-Fred)
+  * **Repository** -> [Data-to-Survive](https://github.com/F1-Loris-Xavier-Fred/Data-to-Survive)
+  * **Kanban** -> [Kanban Projet Data to Survive](https://github.com/orgs/F1-Loris-Xavier-Fred/projects/3/views/1)
+* **Branches Git**
+  * **`main`** branche version stable du projet [-> lien](https://github.com/F1-Loris-Xavier-Fred/Data-to-Survive/tree/main)
+  * **`dev`** branche d'intégration commune de l'équipe [-> lien](https://github.com/F1-Loris-Xavier-Fred/Data-to-Survive/tree/dev) 
+  * **`dev-fred`** branche de développement de **Fred** [-> lien](https://github.com/F1-Loris-Xavier-Fred/Data-to-Survive/tree/dev-fred)
+  * **`dev-xavier`** branche de développement de **Xavier** [-> lien](https://github.com/F1-Loris-Xavier-Fred/Data-to-Survive/tree/dev-xavier)
+  * **`dev-loris`** branche de développement de **Loris** [-> lien](https://github.com/F1-Loris-Xavier-Fred/Data-to-Survive/tree/dev-loris)
 
 ---
 
 ## 📦 Source des données
 
-### Datasets utilisés
+### Datasets utilisés (licence | date d'extraction)
 
-* **TracingInsights RaceData (`TracingInsights/RaceData`) :** <https://github.com/TracingInsights/RaceData> (Licence CC0-1.0)
-* **F1DB :** <https://github.com/f1db/f1db> (Licence CC-BY-4.0)
+* **TracingInsights RaceData (`TracingInsights/RaceData`) :** <https://github.com/TracingInsights/RaceData> (Licence CC0-1.0) | (extrait le : 24/11/2026)  
+* **F1DB :** <https://github.com/f1db/f1db> (Licence CC-BY-4.0) | (extrait le : 24/11/2026)  
+* **Country List :** <https://github.com/Imagin-io/country-nationality-list/tree/master> (ISO 3166-1) | (extrait le : 30/11/2026)
 
 ### Fichiers CSV utilisés par source
 
@@ -38,7 +46,7 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 * **`races.csv`** : calendrier des Grands Prix (`raceId`, `year`, `round`, `circuitId`, `name`, `date`).
 * **`drivers.csv`** : informations pilotes (`driverId`, `driverRef`, `forename`, `surname`, `nationality`).
 * **`constructors.csv`** : informations écuries (`constructorId`, `constructorRef`, `name`, `nationality`).
-* **`status.csv`** : libellés des statuts de fin de course (`statusId`, `status`).
+* **`status.csv`** : libellés des status de fin de course (`statusId`, `status`).
 * **`results.csv`** : résultats par pilote et par course (`raceId`, `driverId`, `constructorId`, `statusId`, `fastestLapTime`, `fastestLapSpeed`).
 * **`lap_times.csv`** : temps tour par tour (`raceId`, `driverId`, `lap`, `milliseconds`).
 
@@ -47,6 +55,8 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 * **`f1db-races-fastest-laps.csv`** : meilleurs tours par pilote et par course (`raceId`, `driverId`, `lap`, `time`, `timeMillis`).
 * **`f1db-constructors-chronology.csv`** : filiation et chronologie des écuries (`parentConstructorId`, `constructorId`, `yearFrom`, `yearTo`).
 
+#### 3. `Country List` (`data/01_bronze/dataset_6.zip` et `data/02_silver/`)
+* **`countries.csv`** : référentiel ISO 3166-1 reliant pays et nationalités (`num_code`, `alpha_2_code`, `alpha_3_code`, `en_short_name`, `nationality`), utilisé pour associer les nationalités (`pilotes`, `ecuries`) et les pays (`circuits`) aux codes pays à 2 lettres (`id_pays`, ex. `French` -> `fr`).
 ---
 
 ## 🗄️ Architecture de la base de données (V3 — `F1_Data`)
@@ -60,8 +70,8 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 | **`reglementations`** | Ères réglementaires (`id_reglementation`, `nom_ere`, `caracteristiques`, `annee_deb_regle`, `annee_fin_regle`) |
 | **`saisons`** | Saisons rattachées aux réglementations (`id_saison`, `id_reglementation`) |
 | **`grand_prix`** | Grands Prix disputés sur le périmètre retenu (`id_grand_prix`, `id_saison`, `id_circuit`, `nom_grand_prix`, `date_grand_prix`) |
-| **`statuts`** | Statuts de fin de course (`id_statut`, `libelle_statut`) |
-| **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statut`, `lap_time`, `lap_top_speed`, `lap_avg_speed`) |
+| **`status`** | status de fin de course (`id_statut`, `libelle_statut`) |
+| **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statut`, `lap_time`, `lap_avg_speed`) |
 | **`users`** | Comptes et rôles applicatifs (`id_user`, `nom_user`, `mdp_user`, `role`) |
 
 ---
@@ -73,6 +83,12 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 3. **Gold (`data/03_gold/`) :** génération des tables finales nettoyées prêtes pour le chargement.
 4. **Stockage & Modélisation (Snowflake) :** création du schéma (`sql/schema.sql`), chargement des données et requêtage SQL.
 5. **Visualisation (Streamlit) :** application interactive modulaire (`app.py`, `onglets/`).
+
+---
+
+### Dictionnaire Gold & Alimentation de `data/03_gold/`
+
+Le fichier **`docs/dictionnaire_csv_gold.md`** documente la structure exacte des CSV produits dans **`data/03_gold/`** (colonnes, types, contraintes et fichiers `data/02_silver/` utilisés en entrée), incluant les adaptations et simplifications décidées pour la couche Gold avant chargement dans Snowflake. Pour remplir `data/03_gold/`, chaque notebook de nettoyage dédié dans `scripts/` (ex. `clean_circuits.ipynb`, `clean_status.ipynb`, `clean_lap_times.ipynb`) lit les CSV filtrés de `data/02_silver/` sur le périmètre **1997–2026** et les **5 circuits**, nettoie et renomme les champs selon le dictionnaire Gold, puis exporte le CSV final correspondant dans `data/03_gold/`.
 
 ---
 
@@ -127,4 +143,4 @@ Après validation du périmètre initial (**Axe 1 — Vitesse & Chronos**), le p
 | Axe / Périmètre | Évolutions tables / colonnes | Dataset source & CSV |
 | :--- | :--- | :--- |
 | **Axe 2 — Compétitivité** | Enrichir les données de course (`grid`, `positionOrder`, `laps`) et éventuellement ajouter une table `qualifications` (`q1`, `q2`, `q3`) | `TracingInsights/RaceData` (`dataset_2.zip`, CC0-1.0) : `results.csv`, `lap_times.csv`, `qualifying.csv` |
-| **Axe 3 — Fiabilité** | Catégoriser les statuts (`Termine`, `Mecanique`, `Accident/Incident`, `Autre`) et exploiter `laps` | `TracingInsights/RaceData` (`dataset_2.zip`, CC0-1.0) : `status.csv`, `results.csv` |
+| **Axe 3 — Fiabilité** | Catégoriser les status (`Termine`, `Mecanique`, `Accident/Incident`, `Autre`) et exploiter `laps` | `TracingInsights/RaceData` (`dataset_2.zip`, CC0-1.0) : `status.csv`, `results.csv` |

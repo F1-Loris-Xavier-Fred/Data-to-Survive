@@ -22,7 +22,8 @@
 2. **2006–2013 :** Ère Moteurs V8 atmosphériques (limitation des régimes, interdiction des ravitaillements en 2010).
 3. **2014–2016 :** Ère Hybride V6 Turbo (première génération, monoplaces étroites).
 4. **2017–2021 :** Ère Aéro Large & Hybride (monoplaces élargies, appui aérodynamique record).
-5. **2022–2026 :** Ère Effet de Sol (nouvelle philosophie aérodynamique destinée à favoriser les dépassements).
+5. **2022–2025 :** Ère Effet de Sol (nouvelle philosophie aérodynamique destinée à favoriser les dépassements).
+6. **2026 :** Nouvelle réglementation technique.
 
 ---
 
@@ -35,12 +36,14 @@
    * *Fichiers clés :* `circuits.csv`, `races.csv`, `results.csv`, `lap_times.csv`, `status.csv`, `drivers.csv`, `constructors.csv`.
 2. **F1DB (`f1db/f1db` — Licence CC-BY-4.0)**
    * *Fichiers clés (`data/01_bronze/` et `data/02_silver/`) :* `f1db-races.csv` (longueurs de tracé `courseLength`, `laps`), `f1db-races-fastest-laps.csv`, `f1db-constructors-chronology.csv`.
+3. **Country List (`Imagin-io/country-nationality-list` — ISO 3166-1)**
+   * *Archive / Fichier :* `data/01_bronze/dataset_6.zip` -> `data/02_silver/countries.csv` (`alpha_2_code`, `nationality`) pour la correspondance nationalités/pays vers les codes pays à 2 lettres (`id_pays`).
 
 ### Architecture Médaillon & Nettoyage (`scripts/clean_data.py`)
 
 * **`data/01_bronze/` (Brut) :** Stockage des archives `.zip` et des exports CSV bruts non modifiés.
-* **`data/02_silver/` (Intermédiaire) :** Extraction, remplacement des valeurs nulles spécifiques (`\N` -> `NaN`), filtrage strict sur `1997–2026` et les 5 circuits (`Monza`, `Monaco`, `Spa-Francorchamps`, `Silverstone`, `Suzuka`), et harmonisation des clés.
-* **`data/03_gold/` (Prêt pour Snowflake) :** Production des 10 tables normalisées du modèle **V3 (`F1_Data`)** (`pays`, `circuits`, `ecuries`, `pilotes`, `reglementations`, `saisons`, `grand_prix`, `statuts`, `resultats_laps`, `users`) avec formatage des chronos au tour (`lap_time` en `TIME`) et calcul des vitesses (`lap_top_speed`, `lap_avg_speed`).
+* **`data/02_silver/` (Intermédiaire) :** Extraction, remplacement des valeurs nulles spécifiques (`\N` -> `NaN`), filtrage strict sur `1997–2026` et les 5 circuits (`Monza`, `Monaco`, `Spa-Francorchamps`, `Silverstone`, `Suzuka`), et harmonisation des clés (dont `countries.csv` pour `alpha_2_code`).
+* **`data/03_gold/` (Prêt pour Snowflake) :** Production des tables normalisées du modèle **V3 (`F1_Data`)** (`pays`, `circuits`, `ecuries`, `pilotes`, `reglementations`, `saisons`, `grand_prix`, `status`, `resultats_laps`, `users`) avec formatage des chronos au tour (`lap_time` en `TIME`) et calcul de la vitesse moyenne au tour (`lap_avg_speed`).
 
 ---
 
@@ -48,9 +51,9 @@
 
 Chacun pilote un axe métier complet (requête SQL Snowflake + onglet Streamlit) :
 
-* **Axe 1 — Vitesse pure & Chronos (Focus prioritaire) :** Évolution des temps au tour et des vitesses (moyenne et de pointe) par circuit, saison et ère réglementaire.
+* **Axe 1 — Vitesse pure & Chronos (Focus prioritaire) :** Évolution des temps au tour et des vitesses moyennes en course par circuit, saison et ère réglementaire.
 * **Axe 2 — Serrage de la grille & Compétitivité *(extension)* :** Écarts de performance entre pilotes/écuries et diversité des résultats par ère sur ces 5 tracés.
-* **Axe 3 — Fiabilité mécanique *(extension)* :** Évolution du taux d'abandons techniques (`statuts`) face à la complexification des moteurs et de l'aérodynamique.
+* **Axe 3 — Fiabilité mécanique *(extension)* :** Évolution du taux d'abandons techniques (`status`) face à la complexification des moteurs et de l'aérodynamique.
 
 ---
 
