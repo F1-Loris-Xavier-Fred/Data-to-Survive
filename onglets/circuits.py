@@ -1,5 +1,10 @@
 import pandas as pd
 import streamlit as st
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+LAYOUTS_DIR = ROOT_DIR / "assets" / "track_layouts"
+# Sert pour l'import des .svg
 
 CIRCUITS_LABELS = {
     "monza": "Monza",
@@ -9,6 +14,11 @@ CIRCUITS_LABELS = {
     "suzuka": "Suzuka",
 }
 
+def get_dernier_layout(nom_circuit: str) -> Path | None:
+    fichiers = list(LAYOUTS_DIR.glob(f"{nom_circuit}-*.svg"))
+    if not fichiers:
+        return None
+    return max(fichiers, key=lambda p: int(p.stem.rsplit("-", 1)[1]))
 
 def formater_nom_circuit(slug: str, nom_officiel: str | None = None) -> str:
     cle = str(slug).strip().lower()
@@ -84,9 +94,9 @@ def afficher(contexte: dict) -> None:
         for col, (_, row) in zip(cols, df_c.iloc[i : i + cols_par_ligne].iterrows()):
             with col:
                 with st.container(border=True):
-                    url_img = row.get("url_img_circuit")
-                    if pd.notna(url_img) and str(url_img).startswith("http"):
-                        st.image(str(url_img), use_container_width=True)
+                    svg.path = get_dernier_layout(row.get("nom_circuit"))
+                    if pd.notna(svg.path) and str(svg.path).startswith("http"):
+                        st.image(str(svg.path), use_container_width=True)
 
                     st.markdown(f"### {row['circuit_affiche']}")
                     officiel = row.get("nom_officiel") if pd.notna(row.get("nom_officiel")) else "Référentiel courses/tours"
