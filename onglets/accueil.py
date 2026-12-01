@@ -28,7 +28,7 @@ def afficher(contexte: dict) -> None:
         tours_affiches = int(len(df_analyses))
 
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Période couvertes", f"{debut}–{fin}" if debut != fin else f"{debut}")
+    col1.metric("Période couverte", f"{debut}–{fin}" if debut != fin else f"{debut}")
     col2.metric("Saisons couvertes", nb_saisons)
     col3.metric(
         "Circuits analysés",

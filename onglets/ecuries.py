@@ -60,7 +60,7 @@ def afficher(contexte: dict) -> None:
                             unsafe_allow_html=True,
                         )
 
-                    url_logo = row.get("url_img_ecurie")
+                    url_logo = row.get("url_logo") if pd.notna(row.get("url_logo")) else row.get("url_img_ecurie")
                     if pd.notna(url_logo) and str(url_logo).startswith("http"):
                         st.image(str(url_logo), width=120)
 
