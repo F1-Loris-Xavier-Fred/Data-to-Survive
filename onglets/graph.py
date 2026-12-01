@@ -3,20 +3,34 @@ import streamlit as st
 
 
 def _lap_time_vers_secondes(serie: pd.Series) -> pd.Series:
-    td = pd.to_timedelta(serie.astype(str), errors="coerce")
-    return td.dt.total_seconds()
+    s = serie.dropna().astype(str).str.strip()
+    # Ajoute "00:" devant les temps au format M:SS.mmm (1 seul ':') pour pd.to_timedelta
+    s_norm = s.where(s.str.count(":") >= 2, "00:" + s)
+    td = pd.to_timedelta(s_norm, errors="coerce")
+    return td.dt.total_seconds().reindex(serie.index)
 
 
 def afficher(contexte: dict) -> None:
     debut, fin = contexte["annees"]
+    exclure_tours_lents = contexte.get("exclure_tours_lents", False)
+
     st.subheader("Vitesse & Chronos en course")
     st.markdown(
         f"Analyse des chronos (`lap_time`) et longueurs de tour (`lap_length`) sur "
         f"**{contexte['ere']}** ({debut}–{fin})."
     )
 
-    df_laps = contexte.get("df_laps")
+    df_laps = contexte.get("df_laps_filtres")
     df_gp = contexte.get("df_grand_prix")
+
+    if (
+        exclure_tours_lents
+        and df_laps is not None
+        and not df_laps.empty
+        and {"id_grand_prix", "id_lap"}.issubset(df_laps.columns)
+    ):
+        tour_max_gp = df_laps.groupby("id_grand_prix")["id_lap"].transform("max")
+        df_laps = df_laps[(df_laps["id_lap"] > 2) & (df_laps["id_lap"] < tour_max_gp)].copy()
 
     nb_tours = int(len(df_laps)) if df_laps is not None and not df_laps.empty else 0
     chrono_moyen_sec = None
@@ -43,18 +57,23 @@ def afficher(contexte: dict) -> None:
     )
     col4.metric(
         "Filtre validés",
-        "Actif (id_statu = 1)" if contexte["uniquement_termines"] else "Tous statuts",
+        "Actif (Finished / +Laps)" if contexte["uniquement_termines"] else "Tous statuts",
     )
 
     if df_laps is None or df_laps.empty or df_gp is None or df_gp.empty:
         st.info("Aucune donnée de tour disponible pour les filtres sélectionnés.")
         return
 
-    df_m = df_laps.merge(
-        df_gp[["id_grand_prix", "id_saison", "id_circuit", "nom_grand_prix"]],
-        on="id_grand_prix",
-        how="inner",
-    )
+    cols_gp = [c for c in ["id_grand_prix", "id_saison", "id_circuit", "nom_grand_prix"] if c not in df_laps.columns]
+    if cols_gp:
+        df_m = df_laps.merge(
+            df_gp[["id_grand_prix", *cols_gp]],
+            on="id_grand_prix",
+            how="inner",
+        )
+    else:
+        df_m = df_laps.copy()
+
     df_m["lap_sec"] = _lap_time_vers_secondes(df_m["lap_time"])
 
     agg_saison = (
