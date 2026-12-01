@@ -15,7 +15,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-from onglets import accueil, circuits, ecuries, entonnoir, vitesse
+from onglets import accueil, circuits, ecuries, entonnoir, graph
 from onglets.circuits import formater_nom_circuit
 
 GOLD_DIR = Path("data/03_gold")
@@ -82,7 +82,7 @@ logo_texte_path = Path("assets/logo_text_color.png")
 if logo_texte_path.exists():
     st.sidebar.image(str(logo_texte_path), use_container_width=True)
 else:
-    st.sidebar.caption("Vitesse pure & Chronos en course")
+    st.sidebar.caption("Vitesse & Chronos en course")
 
 st.sidebar.divider()
 st.sidebar.subheader("Filtres")
@@ -238,8 +238,8 @@ contexte = {
     "df_laps_filtres": df_laps_filtres,
 }
 
-tab_accueil, tab_entonnoir, tab_vitesse, tab_circuits, tab_ecuries = st.tabs(
-    ["Accueil", "Entonnoir", "Vitesse & Chronos", "Circuits", "Écuries"]
+tab_accueil, tab_entonnoir, tab_graph, tab_circuits, tab_ecuries = st.tabs(
+    ["Accueil", "Entonnoir", "Graphiques", "Circuits", "Écuries"]
 )
 
 with tab_accueil:
@@ -248,8 +248,8 @@ with tab_accueil:
 with tab_entonnoir:
     entonnoir.afficher(contexte)
 
-with tab_vitesse:
-    vitesse.afficher(contexte)
+with tab_graph:
+    graph.afficher(contexte)
 
 with tab_circuits:
     circuits.afficher(contexte)
