@@ -3,6 +3,7 @@
   --dts-surface: #1b2129;
   --dts-lime: #d8f300;
   --dts-blue: #0088ff;
+  --dts-blue-accessible: #66b8ff;
   --dts-white: #ffffff;
 }
 
@@ -49,11 +50,20 @@ h1 span.dts-accent {
 }
 
 [data-testid="stMetricLabel"] {
-  color: var(--dts-blue) !important;
+  color: var(--dts-blue-accessible) !important;
   font-weight: 600;
 }
 
 button[data-baseweb="tab"][aria-selected="true"] {
   color: var(--dts-lime) !important;
   border-bottom-color: var(--dts-blue) !important;
+}
+
+/* Indicateur focus clavier visible */
+button:focus-visible,
+input:focus-visible,
+[role="combobox"]:focus-visible,
+[data-baseweb="select"] > div:focus-within {
+  outline: 2px solid var(--dts-lime) !important;
+  outline-offset: 2px !important;
 }
