@@ -56,6 +56,9 @@ def charger_donnees_gold() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd
     df_laps = pd.read_csv(laps_path, encoding="utf-8", low_memory=False) if laps_path.exists() else pd.DataFrame()
     df_ecuries = pd.read_csv(ecuries_path, encoding="utf-8") if ecuries_path.exists() else pd.DataFrame()
 
+    if not df_laps.empty and "id_status" in df_laps.columns and "id_statu" not in df_laps.columns:
+        df_laps = df_laps.rename(columns={"id_status": "id_statu"})
+
     if not df_circuits.empty:
         df_circuits["label_circuit"] = df_circuits.apply(
             lambda r: formater_nom_circuit(r.get("nom_circuit", ""), r.get("nom_officiel")),
@@ -173,9 +176,9 @@ if not df_status.empty and {"id_statu", "libelle_statu"}.issubset(df_status.colu
     mask_valide = df_status["libelle_statu"].astype(str).str.match(
         r"^(Finished|\+\d+\s+Laps?)$", case=False, na=False
     )
-    ids_status_valides = set(df_status.loc[mask_valide, "id_statu"].tolist()) or {1}
+    ids_status_valides = set(df_status.loc[mask_valide, "id_statu"].tolist()) or {1, *range(11, 20)}
 else:
-    ids_status_valides = {1}
+    ids_status_valides = {1, *range(11, 20)}
 
 df_gp_filtre = df_gp.copy()
 if not df_gp_filtre.empty:
@@ -230,8 +233,10 @@ contexte = {
     "uniquement_termines": uniquement_termines,
     "exclure_tours_lents": exclure_tours_lents,
     "df_circuits": df_circuits,
+    "df_ecuries": df_ecuries,
     "df_grand_prix": df_gp_filtre,
     "df_status": df_status,
+    "df_laps": df_laps_filtres,
     "df_laps_total": df_laps,
     "df_laps_annees": df_laps_annees,
     "df_laps_circuits": df_laps_circuits,
