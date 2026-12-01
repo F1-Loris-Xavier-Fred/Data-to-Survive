@@ -1,0 +1,215 @@
+id_ecurie,ref_ecurie,nom_ecurie,id_pays
+1,mclaren,McLaren,GB
+2,bmwsauber,BMW Sauber,DE
+3,williams,Williams,GB
+4,renault,Renault,FR
+5,tororosso,Toro Rosso,IT
+6,ferrari,Ferrari,IT
+7,toyota,Toyota,JP
+8,superaguri,Super Aguri,JP
+9,redbull,Red Bull,AT
+10,forceindia,Force India,IN
+11,honda,Honda,JP
+12,spyker,Spyker,NL
+13,mf1,MF1,RU
+14,spykermf1,Spyker MF1,NL
+15,sauber,Sauber,CH
+16,bar,BAR,GB
+17,jordan,Jordan,IE
+18,minardi,Minardi,IT
+19,jaguar,Jaguar,GB
+20,prost,Prost,FR
+21,arrows,Arrows,GB
+22,benetton,Benetton,IT
+23,brawn,Brawn,GB
+24,stewart,Stewart,GB
+25,tyrrell,Tyrrell,GB
+26,lola,Lola,GB
+27,ligier,Ligier,FR
+28,forti,Forti,IT
+29,footwork,Footwork,GB
+30,pacific,Pacific,GB
+31,simtek,Simtek,GB
+32,teamlotus,Team Lotus,GB
+33,larrousse,Larrousse,FR
+34,brabham,Brabham,GB
+35,dallara,Dallara,IT
+36,fondmetal,Fondmetal,IT
+37,march,March,GB
+38,moda,Andrea Moda,IT
+39,ags,AGS,FR
+40,lambo,Lambo,IT
+41,leyton,Leyton House,GB
+42,coloni,Coloni,IT
+44,eurobrun,Euro Brun,IT
+45,osella,Osella,IT
+46,onyx,Onyx,GB
+47,life,Life,IT
+48,rial,Rial,DE
+49,zakspeed,Zakspeed,DE
+50,ram,RAM,GB
+51,alfa,Alfa Romeo,CH
+52,spirit,Spirit,GB
+53,toleman,Toleman,GB
+54,ats,ATS,IT
+55,theodore,Theodore,HK
+56,fittipaldi,Fittipaldi,BR
+57,ensign,Ensign,GB
+58,shadow,Shadow,GB
+59,wolf,Wolf,CA
+60,merzario,Merzario,IT
+61,kauhsen,Kauhsen,DE
+62,rebaque,Rebaque,MX
+63,surtees,Surtees,GB
+64,hesketh,Hesketh,GB
+65,martini,Martini,FR
+66,brm,BRM,GB
+67,penske,Penske,US
+68,lec,LEC,GB
+69,mcguire,McGuire,AU
+70,boro,Boro,NL
+71,apollon,Apollon,CH
+72,kojima,Kojima,JP
+73,parnelli,Parnelli,US
+74,maki,Maki,JP
+75,hill,Embassy Hill,GB
+76,lyncar,Lyncar,GB
+77,trojan,Trojan,GB
+78,amon,Amon,NZ
+79,token,Token,GB
+80,isomarlboro,Iso Marlboro,GB
+81,tecno,Tecno,IT
+82,matra,Matra,FR
+83,politoys,Politoys,GB
+84,connew,Connew,GB
+85,bellasi,Bellasi,CH
+86,tomaso,De Tomaso,IT
+87,cooper,Cooper,GB
+88,eagle,Eagle,US
+89,lds,LDS,ZA
+90,protos,Protos,GB
+91,shannon,Shannon,GB
+92,scirocco,Scirocco,GB
+93,re,RE,ZW
+94,brp,BRP,GB
+95,porsche,Porsche,DE
+96,derrington,Derrington,GB
+97,gilby,Gilby,GB
+98,stebro,Stebro,CA
+99,emeryson,Emeryson,GB
+100,enb,ENB,BE
+101,jbw,JBW,GB
+102,ferguson,Ferguson,GB
+103,mbm,MBM,CH
+104,behraporsche,Behra-Porsche,IT
+105,maserati,Maserati,IT
+106,scarab,Scarab,US
+107,watson,Watson,US
+108,epperly,Epperly,US
+109,phillips,Phillips,US
+110,lesovsky,Lesovsky,US
+111,trevis,Trevis,US
+112,meskowski,Meskowski,US
+113,kurtiskraft,Kurtis Kraft,US
+114,kuzma,Kuzma,US
+115,vhristensen,Christensen,US
+116,ewing,Ewing,US
+117,astonmartin,Aston Martin,GB
+118,vanwall,Vanwall,GB
+119,moore,Moore,US
+120,dunn,Dunn,US
+121,elder,Elder,US
+122,sutton,Sutton,US
+123,fry,Fry,GB
+124,tecmec,Tec-Mec,IT
+125,connaught,Connaught,GB
+126,alta,Alta,GB
+127,osca,OSCA,IT
+128,gordini,Gordini,FR
+129,stevens,Stevens,US
+130,bugatti,Bugatti,FR
+131,mercedes,Mercedes,DE
+132,lancia,Lancia,IT
+133,hwm,HWM,GB
+134,schroeder,Schroeder,US
+135,pawl,Pawl,US
+136,pankratz,Pankratz,US
+137,arzanivolpini,Arzani-Volpini,IT
+138,nichels,Nichels,US
+139,bromme,Bromme,US
+140,klenk,Klenk,DE
+141,simca,Simca,FR
+142,turner,Turner,US
+143,delroy,Del Roy,US
+144,veritas,Veritas,DE
+145,bmw,BMW,DE
+146,emw,EMW,DE
+147,afm,AFM,DE
+148,frazernash,Frazer Nash,GB
+149,sherman,Sherman,US
+150,deidt,Deidt,US
+151,era,ERA,GB
+152,butterworth,Aston Butterworth,GB
+153,cisitalia,Cisitalia,IT
+154,lago,Talbot-Lago,FR
+155,hall,Hall,US
+156,marchese,Marchese,US
+157,langley,Langley,US
+158,rae,Rae,US
+159,olson,Olson,US
+160,wetteroth,Wetteroth,US
+161,adams,Adams,US
+162,snowberger,Snowberger,US
+163,milano,Milano,IT
+164,hrt,HRT,ES
+166,virgin,Virgin,GB
+167,coopermaserati,Cooper-Maserati,GB
+168,cooperosca,Cooper-OSCA,GB
+169,cooperborgward,Cooper-Borgward,GB
+170,cooperclimax,Cooper-Climax,GB
+171,coopercastellotti,Cooper-Castellotti,GB
+172,lotusclimax,Lotus-Climax,GB
+173,lotusmaserati,Lotus-Maserati,GB
+174,detomasoosca,De Tomaso-Osca,IT
+175,detomasoalfaromeo,De Tomaso-Alfa Romeo,IT
+176,lotusbrm,Lotus-BRM,GB
+177,lotusborgward,Lotus-Borgward,GB
+178,cooperalfaromeo,Cooper-Alfa Romeo,GB
+179,detomasoferrari,De Tomaso-Ferrari,IT
+180,lotusford,Lotus-Ford,GB
+181,brabhambrm,Brabham-BRM,GB
+182,brabhamford,Brabham-Ford,GB
+183,brabhamclimax,Brabham-Climax,GB
+184,ldsclimax,LDS-Climax,ZA
+185,ldsalfaromeo,LDS-Alfa Romeo,ZA
+186,cooperford,Cooper-Ford,GB
+187,mclarenford,McLaren-Ford,GB
+188,mclarenseren,McLaren-Serenissima,GB
+189,eagleclimax,Eagle-Climax,US
+190,eagleweslake,Eagle-Weslake,US
+191,brabhamrepco,Brabham-Repco,GB
+192,cooperferrari,Cooper-Ferrari,GB
+193,cooperats,Cooper-ATS,GB
+194,mclarenbrm,McLaren-BRM,GB
+195,cooperbrm,Cooper-BRM,GB
+196,matraford,Matra-Ford,FR
+197,brmford,BRM-Ford,GB
+198,mclarenalfaromeo,McLaren-Alfa Romeo,GB
+199,marchalfaromeo,March-Alfa Romeo,GB
+200,marchford,March-Ford,GB
+201,lotuspw,Lotus-Pratt &amp; Whitney,GB
+202,shadowford,Shadow-Ford,GB
+203,shadowmatra,Shadow-Matra,GB
+204,brabhamalfaromeo,Brabham-Alfa Romeo,GB
+205,lotusracing,Lotus,MY
+206,marussia,Marussia,RU
+207,caterham,Caterham,MY
+208,lotusf1,Lotus F1,GB
+209,manor,Manor Marussia,GB
+210,haas,Haas F1 Team,US
+211,racingpoint,Racing Point,GB
+213,alphatauri,AlphaTauri,IT
+214,alpine,Alpine F1 Team,FR
+215,rb,RB F1 Team,IT
+216,audi,Audi,DE
+217,cadillac,Cadillac F1 Team,US
