@@ -1,9 +1,10 @@
 """
-Tableau de bord Data to Survive — F1 (1997–2026).
+Tableau de bord Data to Survive — F1 (1996–2026).
 
 Lancement : streamlit run app.py
 """
 
+import base64
 from pathlib import Path
 import pandas as pd
 import streamlit as st
@@ -16,9 +17,11 @@ st.set_page_config(
 )
 
 from onglets import accueil, circuits, ecuries, entonnoir, graph
-from onglets.circuits import formater_nom_circuit
+from onglets.circuits import construire_mapping_circuits, formater_nom_circuit
 
 GOLD_DIR = Path("data/03_gold")
+IMAGE_BANDEAU_PATH = Path("assets/la_team.jpg")
+HAUTEUR_BANDEAU_PX = 240
 
 CIRCUITS_CIBLES_SLUGS = {"monza", "monaco", "spa", "silverstone", "suzuka"}
 
@@ -43,23 +46,80 @@ def charger_css(chemin: str = "assets/style.css") -> None:
 
 
 @st.cache_data
-def charger_donnees_gold() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def _charger_image_base64(chemin: Path) -> str | None:
+    if not chemin.exists():
+        return None
+    mime = "image/png" if chemin.suffix.lower() == ".png" else "image/jpeg"
+    b64 = base64.b64encode(chemin.read_bytes()).decode("utf-8")
+    return f"data:{mime};base64,{b64}"
+
+
+def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos F1") -> None:
+    img_uri = _charger_image_base64(IMAGE_BANDEAU_PATH)
+    if not img_uri:
+        st.title(titre)
+        return
+
+    st.markdown(
+        f"""
+        <style>
+        .app-banner {{
+            position: relative;
+            border-radius: 14px;
+            min-height: {HAUTEUR_BANDEAU_PX}px;
+            padding: 24px 28px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            background-image:
+                linear-gradient(90deg, rgba(14, 17, 23, 0.88) 0%, rgba(14, 17, 23, 0.55) 55%, rgba(14, 17, 23, 0.25) 100%),
+                url("{img_uri}");
+            background-size: cover;
+            background-position: center 35%;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            overflow: hidden;
+        }}
+        .app-banner h1 {{
+            margin: 0;
+            padding: 0;
+            font-size: 2rem;
+            line-height: 1.2;
+            color: #FFFFFF;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+        }}
+        </style>
+        <div class="app-banner">
+            <h1>{titre}</h1>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+@st.cache_data
+def charger_donnees_gold() -> tuple[
+    pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame
+]:
     circuits_path = GOLD_DIR / "circuits.csv"
     gp_path = GOLD_DIR / "grand_prix.csv"
     status_path = GOLD_DIR / "status.csv"
     laps_path = GOLD_DIR / "resultats_laps.csv"
     ecuries_path = GOLD_DIR / "ecuries.csv"
+    pilotes_path = GOLD_DIR / "pilotes.csv"
 
     df_circuits = pd.read_csv(circuits_path, encoding="utf-8") if circuits_path.exists() else pd.DataFrame()
     df_gp = pd.read_csv(gp_path, encoding="utf-8") if gp_path.exists() else pd.DataFrame()
     df_status = pd.read_csv(status_path, encoding="utf-8") if status_path.exists() else pd.DataFrame()
     df_laps = pd.read_csv(laps_path, encoding="utf-8", low_memory=False) if laps_path.exists() else pd.DataFrame()
     df_ecuries = pd.read_csv(ecuries_path, encoding="utf-8") if ecuries_path.exists() else pd.DataFrame()
+    df_pilotes = pd.read_csv(pilotes_path, encoding="utf-8") if pilotes_path.exists() else pd.DataFrame()
 
     if not df_laps.empty and "id_status" in df_laps.columns and "id_statu" not in df_laps.columns:
         df_laps = df_laps.rename(columns={"id_status": "id_statu"})
 
     if not df_circuits.empty:
+        df_circuits["id_circuit"] = pd.to_numeric(df_circuits["id_circuit"], errors="coerce").astype("Int64")
         df_circuits["label_circuit"] = df_circuits.apply(
             lambda r: formater_nom_circuit(r.get("nom_circuit", ""), r.get("nom_officiel")),
             axis=1,
@@ -73,11 +133,12 @@ def charger_donnees_gold() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd
         )
         df_laps["annee"] = pd.to_numeric(df_laps["id_saison"], errors="coerce")
 
-    return df_circuits, df_gp, df_status, df_laps, df_ecuries
+    return df_circuits, df_gp, df_status, df_laps, df_ecuries, df_pilotes
 
 
 charger_css()
-df_circuits, df_gp, df_status, df_laps, df_ecuries = charger_donnees_gold()
+df_circuits, df_gp, df_status, df_laps, df_ecuries, df_pilotes = charger_donnees_gold()
+
 # =============================================================================
 # BARRE LATÉRALE
 # =============================================================================
@@ -90,22 +151,44 @@ else:
 st.sidebar.divider()
 st.sidebar.subheader("Filtres")
 
-if not df_circuits.empty:
-    label_to_ids = (
-        df_circuits.groupby("label_circuit")["id_circuit"].apply(list).to_dict()
+mapping_circuits = construire_mapping_circuits(df_circuits, df_gp)
+
+ids_disponibles: list[int] = []
+if not df_circuits.empty and "id_circuit" in df_circuits.columns:
+    ids_disponibles.extend(
+        int(x) for x in df_circuits["id_circuit"].dropna().unique().tolist()
     )
+if not df_gp.empty and "id_circuit" in df_gp.columns:
+    for x in pd.to_numeric(df_gp["id_circuit"], errors="coerce").dropna().unique().tolist():
+        cid = int(x)
+        if cid not in ids_disponibles:
+            ids_disponibles.append(cid)
+
+label_to_ids: dict[str, list[int]] = {}
+for cid in ids_disponibles:
+    lbl = mapping_circuits.get(cid, f"Circuit #{cid}").strip()
+    if lbl:
+        label_to_ids.setdefault(lbl, []).append(cid)
+
+if label_to_ids:
     tous_circuits = sorted(label_to_ids.keys())
-    circuits_cibles = sorted(
-        df_circuits.loc[
-            df_circuits["nom_circuit"].astype(str).str.strip().str.lower().isin(CIRCUITS_CIBLES_SLUGS),
-            "label_circuit",
-        ]
-        .dropna()
-        .unique()
-        .tolist()
-    ) or tous_circuits
+    if not df_circuits.empty and {"id_circuit", "nom_circuit"}.issubset(df_circuits.columns):
+        cibles_ids = set(
+            int(x)
+            for x in df_circuits.loc[
+                df_circuits["nom_circuit"].astype(str).str.strip().str.lower().isin(CIRCUITS_CIBLES_SLUGS),
+                "id_circuit",
+            ]
+            .dropna()
+            .unique()
+            .tolist()
+        )
+        circuits_cibles = sorted(
+            lbl for lbl, cids in label_to_ids.items() if any(cid in cibles_ids for cid in cids)
+        ) or tous_circuits
+    else:
+        circuits_cibles = tous_circuits
 else:
-    label_to_ids = {}
     tous_circuits = ["Monza", "Monaco", "Spa-Francorchamps", "Silverstone", "Suzuka"]
     circuits_cibles = tous_circuits
 
@@ -125,7 +208,7 @@ elif perimetre_circuits == "Tous les circuits":
     circuits_selectionnes = tous_circuits
 else:
     circuits_selectionnes = st.sidebar.multiselect(
-        "Circuits",
+        "Choisir les circuits",
         options=tous_circuits,
         default=circuits_cibles,
     )
@@ -139,7 +222,7 @@ elif not df_laps.empty and "annee" in df_laps.columns and df_laps["annee"].notna
     annee_min = int(df_laps["annee"].min())
     annee_max = int(df_laps["annee"].max())
 else:
-    annee_min, annee_max = 1997, 2026
+    annee_min, annee_max = 1996, 2026
 
 if ERES[ere_choisie] is None:
     plage_defaut = (annee_min, annee_max)
@@ -220,7 +303,7 @@ else:
 # =============================================================================
 # CONTENU PRINCIPAL
 # =============================================================================
-st.title("Data to Survive — Vitesse & Chronos F1")
+_afficher_bandeau_global("Data to Survive — Vitesse & Chronos F1")
 
 contexte = {
     "circuits": circuits_actifs,
@@ -234,6 +317,7 @@ contexte = {
     "exclure_tours_lents": exclure_tours_lents,
     "df_circuits": df_circuits,
     "df_ecuries": df_ecuries,
+    "df_pilotes": df_pilotes,
     "df_grand_prix": df_gp_filtre,
     "df_status": df_status,
     "df_laps": df_laps_filtres,

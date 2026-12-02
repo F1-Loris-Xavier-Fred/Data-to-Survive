@@ -6,7 +6,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 LAYOUTS_DIR = ROOT_DIR / "assets" / "track_layouts"
 # Sert pour l'import des .svg
 
-CIRCUITS_LABELS = {
+NOMS_FORMATES_CIRCUITS = {
     "monza": "Monza",
     "monaco": "Monaco",
     "spa": "Spa-Francorchamps",
@@ -20,88 +20,118 @@ def get_dernier_layout(nom_circuit: str) -> Path | None:
         return None
     return max(fichiers, key=lambda p: int(p.stem.rsplit("-", 1)[1]))
 
-def formater_nom_circuit(slug: str, nom_officiel: str | None = None) -> str:
-    cle = str(slug).strip().lower()
-    if cle in CIRCUITS_LABELS:
-        return CIRCUITS_LABELS[cle]
-    return nom_officiel or str(slug)
+def formater_nom_circuit(nom_circuit: str | None, nom_officiel: str | None = None) -> str:
+    slug = str(nom_circuit or "").strip().lower()
+    if slug in NOMS_FORMATES_CIRCUITS:
+        return NOMS_FORMATES_CIRCUITS[slug]
+    if pd.notna(nom_officiel) and str(nom_officiel).strip():
+        return str(nom_officiel).strip()
+    if slug:
+        return slug.replace("_", " ").replace("-", " ").title()
+    return ""
+
+
+def construire_mapping_circuits(
+    df_circuits: pd.DataFrame | None,
+    df_gp: pd.DataFrame | None = None,
+) -> dict[int, str]:
+    mapping: dict[int, str] = {}
+
+    # 1. Repli sur le nom de Grand Prix majoritaire dans grand_prix.csv
+    if df_gp is not None and not df_gp.empty and {"id_circuit", "nom_grand_prix"}.issubset(df_gp.columns):
+        gp_tmp = df_gp[["id_circuit", "nom_grand_prix"]].dropna(subset=["id_circuit", "nom_grand_prix"]).copy()
+        gp_tmp["id_circuit"] = pd.to_numeric(gp_tmp["id_circuit"], errors="coerce")
+        gp_tmp["nom_grand_prix"] = gp_tmp["nom_grand_prix"].astype(str).str.strip()
+        gp_tmp = gp_tmp.dropna(subset=["id_circuit"])
+        gp_tmp = gp_tmp[gp_tmp["nom_grand_prix"] != ""]
+
+        for cid, grp in gp_tmp.groupby("id_circuit"):
+            modes = grp["nom_grand_prix"].mode()
+            mapping[int(cid)] = str(modes.iloc[0]) if not modes.empty else str(grp["nom_grand_prix"].iloc[0])
+
+    # 2. Priorité aux noms officiels / formatés de circuits.csv
+    if df_circuits is not None and not df_circuits.empty and "id_circuit" in df_circuits.columns:
+        c_tmp = df_circuits.copy()
+        c_tmp["id_circuit"] = pd.to_numeric(c_tmp["id_circuit"], errors="coerce")
+        for _, r in c_tmp.dropna(subset=["id_circuit"]).iterrows():
+            cid = int(r["id_circuit"])
+            if "label_circuit" in r and pd.notna(r["label_circuit"]) and str(r["label_circuit"]).strip():
+                mapping[cid] = str(r["label_circuit"]).strip()
+            else:
+                lbl = formater_nom_circuit(r.get("nom_circuit", ""), r.get("nom_officiel"))
+                if lbl:
+                    mapping[cid] = lbl
+
+    return mapping
 
 
 def afficher(contexte: dict) -> None:
     debut, fin = contexte["annees"]
     exclure_tours_lents = contexte.get("exclure_tours_lents", False)
-    perimetre = contexte.get("perimetre_circuits", "Nos 5 circuits cibles")
 
     st.subheader("Circuits actifs sur la période")
     st.markdown(
         f"Tracés ayant accueilli au moins un Grand Prix sur **{contexte['ere']}** ({debut}–{fin})."
     )
 
-    df_circuits = contexte.get("df_circuits")
-    df_gp = contexte.get("df_grand_prix")
     df_laps = contexte.get("df_laps_filtres")
+    df_gp = contexte.get("df_grand_prix")
+    df_circuits = contexte.get("df_circuits")
 
-    if df_gp is None or df_gp.empty:
-        st.info("Aucun circuit actif trouvé pour les filtres sélectionnés.")
+    if df_laps is None or df_laps.empty or "id_circuit" not in df_laps.columns:
+        st.info("Aucune donnée disponible pour afficher les circuits sur ce périmètre.")
         return
 
     if (
         exclure_tours_lents
-        and df_laps is not None
-        and not df_laps.empty
         and {"id_grand_prix", "id_lap"}.issubset(df_laps.columns)
     ):
         tour_max_gp = df_laps.groupby("id_grand_prix")["id_lap"].transform("max")
         df_laps = df_laps[(df_laps["id_lap"] > 2) & (df_laps["id_lap"] < tour_max_gp)].copy()
 
-    gp_par_circuit = df_gp.groupby("id_circuit")["id_grand_prix"].nunique()
-    if df_laps is not None and not df_laps.empty and "id_circuit" in df_laps.columns:
-        laps_par_circuit = df_laps.groupby("id_circuit")["id_lap"].count()
-    else:
-        laps_par_circuit = pd.Series(dtype="int64")
-
-    if perimetre == "Tous les circuits":
-        df_c = pd.DataFrame({"id_circuit": sorted(df_gp["id_circuit"].dropna().unique())})
-        if df_circuits is not None and not df_circuits.empty:
-            df_c = df_c.merge(df_circuits, on="id_circuit", how="left")
-    else:
-        if df_circuits is None or df_circuits.empty:
-            st.info("Le référentiel `circuits.csv` est introuvable ou vide.")
-            return
-        ids_gp_actifs = set(df_gp["id_circuit"].dropna().unique())
-        df_c = df_circuits[df_circuits["id_circuit"].isin(ids_gp_actifs)].copy()
-
-    if df_c.empty:
-        st.info(f"Aucun circuit n'a disputé de Grand Prix entre {debut} et {fin}.")
+    if df_laps.empty:
+        st.info("Aucun tour retenu après filtrage.")
         return
 
-    df_c["nb_gp"] = df_c["id_circuit"].map(gp_par_circuit).fillna(0).astype(int)
-    df_c["nb_tours"] = df_c["id_circuit"].map(laps_par_circuit).fillna(0).astype(int)
+    mapping_circuits = construire_mapping_circuits(df_circuits, df_gp)
 
-    df_c["circuit_affiche"] = df_c.apply(
-        lambda r: (
-            formater_nom_circuit(r["nom_circuit"], r.get("nom_officiel"))
-            if pd.notna(r.get("nom_circuit"))
-            else f"Circuit #{r['id_circuit']}"
-        ),
-        axis=1,
+    agg_circuits = (
+        df_laps.dropna(subset=["id_circuit"])
+        .groupby("id_circuit", as_index=False)
+        .agg(
+            nb_gp=("id_grand_prix", "nunique"),
+            nb_tours=("id_lap", "count"),
+        )
+        .sort_values("nb_tours", ascending=False)
+        .reset_index(drop=True)
     )
-    df_c = df_c.sort_values(["circuit_affiche", "id_circuit"]).reset_index(drop=True)
+
+    if df_circuits is not None and not df_circuits.empty and "id_circuit" in df_circuits.columns:
+        agg_circuits = agg_circuits.merge(df_circuits, on="id_circuit", how="left")
 
     cols_par_ligne = 3
-    for i in range(0, len(df_c), cols_par_ligne):
+    for i in range(0, len(agg_circuits), cols_par_ligne):
         cols = st.columns(cols_par_ligne)
-        for col, (_, row) in zip(cols, df_c.iloc[i : i + cols_par_ligne].iterrows()):
+        for col, (_, row) in zip(cols, agg_circuits.iloc[i : i + cols_par_ligne].iterrows()):
+            cid = int(row["id_circuit"])
+            nom_affiche = mapping_circuits.get(cid, f"Circuit #{cid}")
+            dans_ref_circuits = pd.notna(row.get("nom_circuit")) or pd.notna(row.get("nom_officiel"))
+
             with col:
                 with st.container(border=True):
                     svg.path = get_dernier_layout(row.get("nom_circuit"))
                     if pd.notna(svg.path) and str(svg.path).startswith("http"):
                         st.image(str(svg.path), use_container_width=True)
 
-                    st.markdown(f"### {row['circuit_affiche']}")
-                    officiel = row.get("nom_officiel") if pd.notna(row.get("nom_officiel")) else "Référentiel courses/tours"
-                    pays = row.get("id_pays") if pd.notna(row.get("id_pays")) else "—"
-                    st.caption(f"{officiel} • Pays : **{pays}**")
+                    st.markdown(f"### {nom_affiche}")
+
+                    if dans_ref_circuits:
+                        nom_off = row.get("nom_officiel")
+                        pays = row.get("id_pays") if pd.notna(row.get("id_pays")) else "—"
+                        sous_titre = f"{nom_off} · Pays : **{pays}**" if pd.notna(nom_off) else f"Pays : **{pays}**"
+                        st.caption(sous_titre)
+                    else:
+                        st.caption("Source : **grand_prix.csv**")
 
                     m1, m2 = st.columns(2)
                     m1.metric("Grands Prix", int(row["nb_gp"]))
