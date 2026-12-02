@@ -21,6 +21,7 @@ from onglets.circuits import construire_mapping_circuits, formater_nom_circuit
 
 GOLD_DIR = Path("data/03_gold")
 IMAGE_BANDEAU_PATH = Path("assets/la_team.jpg")
+SVG_F1_PATH = Path("assets/f1-triple.svg")
 HAUTEUR_BANDEAU_PX = 240
 
 CIRCUITS_CIBLES_SLUGS = {
@@ -56,15 +57,58 @@ def charger_css(chemin: str = "assets/style.css") -> None:
 def _charger_image_base64(chemin: Path) -> str | None:
     if not chemin.exists():
         return None
-    mime = "image/png" if chemin.suffix.lower() == ".png" else "image/jpeg"
+    suffix = chemin.suffix.lower()
+    if suffix == ".svg":
+        mime = "image/svg+xml"
+    elif suffix == ".png":
+        mime = "image/png"
+    else:
+        mime = "image/jpeg"
     b64 = base64.b64encode(chemin.read_bytes()).decode("utf-8")
     return f"data:{mime};base64,{b64}"
 
 
 def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos F1") -> None:
     img_uri = _charger_image_base64(IMAGE_BANDEAU_PATH)
+    svg_uri = _charger_image_base64(SVG_F1_PATH)
+
+    svg_html = (
+        f'<img class="app-banner-svg" src="{svg_uri}" alt="F1 FLX" />'
+        if svg_uri
+        else ""
+    )
+
     if not img_uri:
-        st.title(titre)
+        st.markdown(
+            f"""
+            <style>
+            .app-header-fallback {{
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                margin-bottom: 14px;
+            }}
+            .app-header-fallback h1 {{
+                margin: 0;
+                padding: 0;
+                font-size: 2rem;
+                line-height: 1.2;
+                color: #FFFFFF;
+            }}
+            .app-banner-svg {{
+                height: 46px;
+                width: auto;
+                flex-shrink: 0;
+            }}
+            </style>
+            <div class="app-header-fallback">
+                <h1>{titre}</h1>
+                {svg_html}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         return
 
     st.markdown(
@@ -87,6 +131,14 @@ def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos
             border: 1px solid rgba(255, 255, 255, 0.14);
             overflow: hidden;
         }}
+        .app-banner-title-row {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            width: 100%;
+        }}
         .app-banner h1 {{
             margin: 0;
             padding: 0;
@@ -95,9 +147,19 @@ def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos
             color: #FFFFFF;
             text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
         }}
+        .app-banner-svg {{
+            height: 46px;
+            width: auto;
+            flex-shrink: 0;
+            margin-left: auto;
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
+        }}
         </style>
         <div class="app-banner">
-            <h1>{titre}</h1>
+            <div class="app-banner-title-row">
+                <h1>{titre}</h1>
+                {svg_html}
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
