@@ -3,6 +3,19 @@ Dictionnaires des CSV filtrés et nettoyés de la couche `data/03_gold/` (`F1_Da
 
 ---
 
+## CSV : countries.csv
+
+Script : `clean_country.ipynb`  
+Data silver : `countries.csv`  
+Data gold : `pays.csv`  
+
+| Colonne | Type | Contraintes | Source / Description |
+| :--- | :--- | :--- | :--- |
+| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (`pays_code` via `traces_drapeaux_circuits.csv`) |
+| `nom_pays` | `VARCHAR(255)` | `NOT NULL` | Nom du pays en anglais |
+
+---
+
 ## CSV : circuits.csv (export intermédiaire `circuits_test.csv`)
 
 Script : `clean_circuits.ipynb`  
@@ -11,11 +24,10 @@ Data gold : `circuits_test.csv` -> `circuits.csv`
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_circuit` | `INT` | `PK, AUTOINCREMENT` | Identifiant du circuit (`circuitId`) |
-| `nom_circuit` | `VARCHAR(255)` | `NOT NULL` | Slug / nom normalisé du circuit (`circuitRef`, ex. `spa`, `monza`) |
-| `nom_officiel` | `VARCHAR(255)` | `NOT NULL` | Nom officiel du circuit (`name`) |
+| `id_circuit` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du circuit (`circuitId`) |
+| `ref_circuit` | `VARCHAR(255)` | `UNIQUE, NOT NULL` | Slug / nom normalisé du circuit (`circuitRef`, ex. `spa`, `monza`) |
+| `nom_circuit` | `VARCHAR(255)` | `NOT NULL` | Nom officiel du circuit (`name`) |
 | `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (`pays_code` via `traces_drapeaux_circuits.csv`) |
-| `url_img_circuit` | `TEXT` | `NULL` | URL du visuel / tracé du circuit (`url_img_circuit`) |
 
 ---
 
@@ -27,11 +39,10 @@ Data gold : `ecuries.csv`
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_ecurie` | `INT` | `PK, AUTOINCREMENT` | Identifiant de l'écurie (`constructorId`) |
+| `id_ecurie` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant de l'écurie (`constructorId`) |
 | `ref_ecurie` | `VARCHAR(255)` | `NOT NULL` | Clé normalisée du constructeur (`constructorRef` sans `_`, `-` ni espaces) |
 | `nom_ecurie` | `VARCHAR(255)` | `NOT NULL` | Nom officiel de l'écurie (`name`) |
-| `id_pays` | `VARCHAR(2)` | `NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 via `countries.csv` (`alpha_2_code`, v2) |
-| `nationality` | `VARCHAR(255)` | `NULL` | Nationalité brute issue de `constructors.csv` (conservée en v1) |
+| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 via `countries.csv` (`alpha_2_code`) |
 
 ---
 
@@ -43,7 +54,7 @@ Data gold : `pilotes.csv`
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_pilote` | `INT` | `PK, AUTOINCREMENT` | Identifiant du pilote (`driverId`) |
+| `id_pilote` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du pilote (`driverId`) |
 | `nom_pilote` | `VARCHAR(255)` | `NOT NULL` | Nom de famille (`surname`) |
 | `prenom_pilote` | `VARCHAR(255)` | `NOT NULL` | Prénom (`forename`) |
 | `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 via `countries.csv` (`alpha_2_code`) |
@@ -58,7 +69,7 @@ Data gold : `grand_prix.csv`
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `INT` | `PK, AUTOINCREMENT` | Identifiant historique du Grand Prix (`id` issu de `f1db-races.csv`, joint sur `year` + `round`) |
+| `id_grand_prix` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant historique du Grand Prix (`id` issu de `f1db-races.csv`, joint sur `year` + `round`) |
 | `id_saison` | `INT` | `NOT NULL, FK -> saisons.id_saison` | Saison (`year`) |
 | `id_circuit` | `INT` | `NOT NULL, FK -> circuits.id_circuit` | Identifiant du circuit (`circuitId` issu de `races.csv`) |
 | `nom_grand_prix` | `VARCHAR(255)` | `NOT NULL` | Nom du Grand Prix (`name`) |
@@ -74,7 +85,7 @@ Data gold : `status.csv`
 
 | Colonne | Type | Contraintes | Source / Description |
 | :--- | :--- | :--- | :--- |
-| `id_statu` | `INT` | `PK, AUTOINCREMENT` | Identifiant du statu (`statusId`) |
+| `id_statu` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du statu (`statusId`) |
 | `libelle_statu` | `VARCHAR(255)` | `NOT NULL` | Libellé du statu (`status`) |
 
 ---
