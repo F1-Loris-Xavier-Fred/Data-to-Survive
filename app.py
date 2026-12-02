@@ -23,7 +23,14 @@ GOLD_DIR = Path("data/03_gold")
 IMAGE_BANDEAU_PATH = Path("assets/la_team.jpg")
 HAUTEUR_BANDEAU_PX = 240
 
-CIRCUITS_CIBLES_SLUGS = {"monza", "monaco", "spa", "silverstone", "suzuka"}
+CIRCUITS_CIBLES_SLUGS = {
+    "monza",
+    "monaco",
+    "spa",
+    "spa-francorchamps",
+    "silverstone",
+    "suzuka",
+}
 
 ERES = {
     "Toute l'ère moderne (1997–2026)": (1997, 2026),
@@ -118,10 +125,15 @@ def charger_donnees_gold() -> tuple[
     if not df_laps.empty and "id_status" in df_laps.columns and "id_statu" not in df_laps.columns:
         df_laps = df_laps.rename(columns={"id_status": "id_statu"})
 
+    if not df_pilotes.empty and "id_pilote" in df_pilotes.columns:
+        df_pilotes = df_pilotes.drop_duplicates(subset=["id_pilote"]).reset_index(drop=True)
+
     if not df_circuits.empty:
         df_circuits["id_circuit"] = pd.to_numeric(df_circuits["id_circuit"], errors="coerce").astype("Int64")
+        slug_col = "ref_circuit" if "ref_circuit" in df_circuits.columns else "nom_circuit"
+        nom_col = "nom_officiel" if "nom_officiel" in df_circuits.columns else "nom_circuit"
         df_circuits["label_circuit"] = df_circuits.apply(
-            lambda r: formater_nom_circuit(r.get("nom_circuit", ""), r.get("nom_officiel")),
+            lambda r: formater_nom_circuit(r.get(slug_col, ""), r.get(nom_col)),
             axis=1,
         )
 
@@ -170,13 +182,14 @@ for cid in ids_disponibles:
     if lbl:
         label_to_ids.setdefault(lbl, []).append(cid)
 
+col_slug = "ref_circuit" if "ref_circuit" in df_circuits.columns else "nom_circuit"
 if label_to_ids:
     tous_circuits = sorted(label_to_ids.keys())
-    if not df_circuits.empty and {"id_circuit", "nom_circuit"}.issubset(df_circuits.columns):
+    if not df_circuits.empty and {"id_circuit", col_slug}.issubset(df_circuits.columns):
         cibles_ids = set(
             int(x)
             for x in df_circuits.loc[
-                df_circuits["nom_circuit"].astype(str).str.strip().str.lower().isin(CIRCUITS_CIBLES_SLUGS),
+                df_circuits[col_slug].astype(str).str.strip().str.lower().isin(CIRCUITS_CIBLES_SLUGS),
                 "id_circuit",
             ]
             .dropna()
@@ -254,7 +267,6 @@ ids_circuits_actifs = [
     cid for lbl in circuits_actifs for cid in label_to_ids.get(lbl, [])
 ]
 
-# Statuts considérés comme course terminée / classée (Finished + +X Lap(s))
 if not df_status.empty and {"id_statu", "libelle_statu"}.issubset(df_status.columns):
     mask_valide = df_status["libelle_statu"].astype(str).str.match(
         r"^(Finished|\+\d+\s+Laps?)$", case=False, na=False

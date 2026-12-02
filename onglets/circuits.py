@@ -1,24 +1,30 @@
+import base64
+from pathlib import Path
 import pandas as pd
 import streamlit as st
-from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-LAYOUTS_DIR = ROOT_DIR / "assets" / "track_layouts"
-# Sert pour l'import des .svg
+LAYOUTS_DIR = ROOT_DIR / "assets" / "track_layouts" / "white"
 
 NOMS_FORMATES_CIRCUITS = {
     "monza": "Monza",
     "monaco": "Monaco",
     "spa": "Spa-Francorchamps",
+    "spa-francorchamps": "Spa-Francorchamps",
     "silverstone": "Silverstone",
     "suzuka": "Suzuka",
 }
 
-def get_dernier_layout(nom_circuit: str) -> Path | None:
-    fichiers = list(LAYOUTS_DIR.glob(f"{nom_circuit}-*.svg"))
+
+def get_dernier_layout(nom_circuit: str | None) -> Path | None:
+    slug = str(nom_circuit or "").strip().lower()
+    if not slug or not LAYOUTS_DIR.exists():
+        return None
+    fichiers = list(LAYOUTS_DIR.glob(f"{slug}-*.svg"))
     if not fichiers:
         return None
     return max(fichiers, key=lambda p: int(p.stem.rsplit("-", 1)[1]))
+
 
 def formater_nom_circuit(nom_circuit: str | None, nom_officiel: str | None = None) -> str:
     slug = str(nom_circuit or "").strip().lower()
@@ -37,7 +43,6 @@ def construire_mapping_circuits(
 ) -> dict[int, str]:
     mapping: dict[int, str] = {}
 
-    # 1. Repli sur le nom de Grand Prix majoritaire dans grand_prix.csv
     if df_gp is not None and not df_gp.empty and {"id_circuit", "nom_grand_prix"}.issubset(df_gp.columns):
         gp_tmp = df_gp[["id_circuit", "nom_grand_prix"]].dropna(subset=["id_circuit", "nom_grand_prix"]).copy()
         gp_tmp["id_circuit"] = pd.to_numeric(gp_tmp["id_circuit"], errors="coerce")
@@ -49,16 +54,17 @@ def construire_mapping_circuits(
             modes = grp["nom_grand_prix"].mode()
             mapping[int(cid)] = str(modes.iloc[0]) if not modes.empty else str(grp["nom_grand_prix"].iloc[0])
 
-    # 2. Priorité aux noms officiels / formatés de circuits.csv
     if df_circuits is not None and not df_circuits.empty and "id_circuit" in df_circuits.columns:
         c_tmp = df_circuits.copy()
         c_tmp["id_circuit"] = pd.to_numeric(c_tmp["id_circuit"], errors="coerce")
+        slug_col = "ref_circuit" if "ref_circuit" in c_tmp.columns else "nom_circuit"
+        nom_col = "nom_officiel" if "nom_officiel" in c_tmp.columns else "nom_circuit"
         for _, r in c_tmp.dropna(subset=["id_circuit"]).iterrows():
             cid = int(r["id_circuit"])
             if "label_circuit" in r and pd.notna(r["label_circuit"]) and str(r["label_circuit"]).strip():
                 mapping[cid] = str(r["label_circuit"]).strip()
             else:
-                lbl = formater_nom_circuit(r.get("nom_circuit", ""), r.get("nom_officiel"))
+                lbl = formater_nom_circuit(r.get(slug_col, ""), r.get(nom_col))
                 if lbl:
                     mapping[cid] = lbl
 
@@ -109,26 +115,47 @@ def afficher(contexte: dict) -> None:
     if df_circuits is not None and not df_circuits.empty and "id_circuit" in df_circuits.columns:
         agg_circuits = agg_circuits.merge(df_circuits, on="id_circuit", how="left")
 
+    st.metric("Circuits couverts", len(agg_circuits))
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    slug_col = "ref_circuit" if "ref_circuit" in agg_circuits.columns else "nom_circuit"
+    nom_col = "nom_officiel" if "nom_officiel" in agg_circuits.columns else "nom_circuit"
+
     cols_par_ligne = 3
     for i in range(0, len(agg_circuits), cols_par_ligne):
         cols = st.columns(cols_par_ligne)
         for col, (_, row) in zip(cols, agg_circuits.iloc[i : i + cols_par_ligne].iterrows()):
             cid = int(row["id_circuit"])
             nom_affiche = mapping_circuits.get(cid, f"Circuit #{cid}")
-            dans_ref_circuits = pd.notna(row.get("nom_circuit")) or pd.notna(row.get("nom_officiel"))
+            slug_val = row.get(slug_col)
+            nom_off_val = row.get(nom_col)
+            dans_ref_circuits = pd.notna(slug_val) or pd.notna(nom_off_val)
 
             with col:
                 with st.container(border=True):
-                    svg.path = get_dernier_layout(row.get("nom_circuit"))
-                    if pd.notna(svg.path) and str(svg.path).startswith("http"):
-                        st.image(str(svg.path), use_container_width=True)
+                    layout_path = get_dernier_layout(slug_val) if pd.notna(slug_val) else None
+                    if layout_path is not None and layout_path.exists():
+                        b64_svg = base64.b64encode(layout_path.read_bytes()).decode("utf-8")
+                        st.markdown(
+                            f"<div style='text-align:center;margin-bottom:8px;'>"
+                            f"<img src='data:image/svg+xml;base64,{b64_svg}' "
+                            f"style='width:100%;max-height:150px;object-fit:contain;' /></div>",
+                            unsafe_allow_html=True,
+                        )
 
                     st.markdown(f"### {nom_affiche}")
 
                     if dans_ref_circuits:
-                        nom_off = row.get("nom_officiel")
-                        pays = row.get("id_pays") if pd.notna(row.get("id_pays")) else "—"
-                        sous_titre = f"{nom_off} · Pays : **{pays}**" if pd.notna(nom_off) else f"Pays : **{pays}**"
+                        pays = (
+                            row.get("id_pays")
+                            if pd.notna(row.get("id_pays")) and str(row.get("id_pays")).strip()
+                            else "—"
+                        )
+                        sous_titre = (
+                            f"{nom_off_val} · Pays : **{pays}**"
+                            if pd.notna(nom_off_val)
+                            else f"Pays : **{pays}**"
+                        )
                         st.caption(sous_titre)
                     else:
                         st.caption("Source : **grand_prix.csv**")

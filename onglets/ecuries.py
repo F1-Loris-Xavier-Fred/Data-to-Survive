@@ -113,7 +113,7 @@ def afficher(contexte: dict) -> None:
 
             pilotes_par_ecurie.setdefault(eid, []).append(ligne)
 
-    st.metric("Écuries actives sur le périmètre", len(agg_ecuries))
+    st.metric("Écuries couvertes", len(agg_ecuries))
     st.markdown("<br>", unsafe_allow_html=True)
 
     cols_par_ligne = 3
