@@ -1,5 +1,27 @@
+from html import escape
+from pathlib import Path
 import pandas as pd
 import streamlit as st
+
+PILOTES_CSV_PATH = Path("data/03_gold/pilotes.csv")
+
+SVG_CASQUE_F1 = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" '
+    'style="vertical-align:-3px;margin-right:6px;flex-shrink:0;">'
+    '<path fill="#D8F300" d="M12 3C6.8 3 3 6.8 3 12v4.5C3 18.4 4.6 20 6.5 20h11.8'
+    'c1.5 0 2.7-1.2 2.7-2.7v-2.1c0-.9-.5-1.7-1.3-2.1l-1.5-.7V11c0-4.4-3.2-8-6.2-8z"/>'
+    '<path fill="#0E1117" d="M11.5 9.2h7.6c.4 0 .7.3.8.7l.4 2.1c.1.5-.3.9-.8.9h-7.8'
+    'c-.8 0-1.4-.6-1.4-1.4v-1.1c0-.7.5-1.2 1.2-1.2z"/>'
+    '<path fill="#FFFFFF" opacity="0.35" d="M12 9.8h6.4l.2.8H12z"/>'
+    "</svg>"
+)
+
+
+@st.cache_data
+def _charger_pilotes_local() -> pd.DataFrame:
+    if PILOTES_CSV_PATH.exists():
+        return pd.read_csv(PILOTES_CSV_PATH, encoding="utf-8")
+    return pd.DataFrame()
 
 
 def afficher(contexte: dict) -> None:
@@ -13,6 +35,9 @@ def afficher(contexte: dict) -> None:
 
     df_laps = contexte.get("df_laps_filtres")
     df_ecuries = contexte.get("df_ecuries")
+    df_pilotes = contexte.get("df_pilotes")
+    if df_pilotes is None or (isinstance(df_pilotes, pd.DataFrame) and df_pilotes.empty):
+        df_pilotes = _charger_pilotes_local()
 
     if df_laps is None or df_laps.empty or "id_ecurie" not in df_laps.columns:
         st.info("Aucune donnée de tour disponible pour afficher les écuries sur ce périmètre.")
@@ -43,10 +68,54 @@ def afficher(contexte: dict) -> None:
     if df_ecuries is not None and not df_ecuries.empty and "id_ecurie" in df_ecuries.columns:
         agg_ecuries = agg_ecuries.merge(df_ecuries, on="id_ecurie", how="left")
 
-    st.metric("Écuries actives sur le périmètre", len(agg_ecuries))
+    pilotes_par_ecurie: dict[int, list[str]] = {}
+    if "id_pilote" in df_laps.columns:
+        agg_dict: dict[str, tuple[str, str]] = {"nb_tours_pilote": ("id_lap", "count")}
+        if "id_saison" in df_laps.columns:
+            agg_dict["saison_min"] = ("id_saison", "min")
+            agg_dict["saison_max"] = ("id_saison", "max")
+
+        df_ep = (
+            df_laps.groupby(["id_ecurie", "id_pilote"], as_index=False)
+            .agg(**agg_dict)
+            .sort_values(["id_ecurie", "nb_tours_pilote"], ascending=[True, False])
+        )
+
+        if (
+            df_pilotes is not None
+            and not df_pilotes.empty
+            and {"id_pilote", "prenom_pilote", "nom_pilote"}.issubset(df_pilotes.columns)
+        ):
+            df_ep = df_ep.merge(
+                df_pilotes[["id_pilote", "prenom_pilote", "nom_pilote"]].drop_duplicates("id_pilote"),
+                on="id_pilote",
+                how="left",
+            )
+
+        for _, r in df_ep.iterrows():
+            eid = int(r["id_ecurie"])
+            prenom = str(r.get("prenom_pilote", "")).strip() if pd.notna(r.get("prenom_pilote")) else ""
+            nom = str(r.get("nom_pilote", "")).strip() if pd.notna(r.get("nom_pilote")) else ""
+            identite = escape(f"{prenom} {nom}".strip() or f"Pilote #{int(r['id_pilote'])}")
+
+            if "saison_min" in r and pd.notna(r["saison_min"]) and pd.notna(r["saison_max"]):
+                s_min, s_max = int(r["saison_min"]), int(r["saison_max"])
+                periode = f"{s_min}" if s_min == s_max else f"{s_min}–{s_max}"
+                ligne = (
+                    f"<div style='display:flex;align-items:center;margin:4px 0;'>"
+                    f"{SVG_CASQUE_F1}<span><strong>{identite}</strong> ({periode})</span></div>"
+                )
+            else:
+                ligne = (
+                    f"<div style='display:flex;align-items:center;margin:4px 0;'>"
+                    f"{SVG_CASQUE_F1}<span><strong>{identite}</strong></span></div>"
+                )
+
+            pilotes_par_ecurie.setdefault(eid, []).append(ligne)
+
+    st.metric("Écuries couvertes", len(agg_ecuries))
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # Affichage en grille de cards (3 colonnes par ligne)
     cols_par_ligne = 3
     for i in range(0, len(agg_ecuries), cols_par_ligne):
         cols = st.columns(cols_par_ligne)
@@ -73,3 +142,8 @@ def afficher(contexte: dict) -> None:
                     m1.metric("Grands Prix", int(row["nb_gp"]))
                     m2.metric("Pilotes", int(row["nb_pilotes"]))
                     m3.metric("Tours", f"{int(row['nb_tours']):,}".replace(",", " "))
+
+                    liste_pilotes = pilotes_par_ecurie.get(int(row["id_ecurie"]), [])
+                    if liste_pilotes:
+                        with st.expander(f"Pilotes ({len(liste_pilotes)})"):
+                            st.markdown("".join(liste_pilotes), unsafe_allow_html=True)
