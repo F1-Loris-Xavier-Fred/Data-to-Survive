@@ -139,33 +139,31 @@ def afficher(contexte: dict) -> None:
     )
     mode = MODES_CALCUL[mode_choisi]
 
+    info_tours = " — hors 2 premiers et dernier tour" if exclure_tours_lents else ""
+
     if mode == "best":
-        desc_mode = "meilleurs tours en course (plafond de performance)"
+        desc_mode = f"meilleurs tours en course (pic de performance{info_tours})"
         titre_graph_vitesse = "Vitesse max au tour (km/h)"
         titre_graph_chrono = "Meilleur chrono au tour (s)"
         label_record_vit = "Record vitesse max"
         label_record_chr = "Record meilleur tour"
     elif mode == "median":
-        desc_mode = "chronos médians et vitesses médianes (rythme de course hors tours lents)"
+        desc_mode = f"chronos et vitesses médians (rythme de course{info_tours})"
         titre_graph_vitesse = "Vitesse médiane (km/h)"
         titre_graph_chrono = "Temps médian au tour (s)"
         label_record_vit = "Record vitesse médiane"
         label_record_chr = "Meilleur chrono médian"
     else:
-        desc_mode = "chronos moyens et vitesses moyennes sur l'ensemble des tours"
+        desc_mode = f"chronos et vitesses moyens (ensemble des tours{info_tours})"
         titre_graph_vitesse = "Vitesse moyenne (km/h)"
         titre_graph_chrono = "Temps moyen au tour (s)"
         label_record_vit = "Record vitesse moyenne"
         label_record_chr = "Meilleur chrono moyen"
 
     if ere and plage_txt not in ere:
-        st.markdown(
-            f"Analyse des {desc_mode} (`lap_time`, `lap_length`) sur **{ere}** ({plage_txt})."
-        )
+        st.markdown(f"Analyse des {desc_mode} sur **{ere}** ({plage_txt}).")
     else:
-        st.markdown(
-            f"Analyse des {desc_mode} (`lap_time`, `lap_length`) sur **{ere or plage_txt}**."
-        )
+        st.markdown(f"Analyse des {desc_mode} sur **{ere or plage_txt}**.")
 
     st.caption("🟢 Meilleure saison sur le circuit · 🔴 Moins bonne saison sur le circuit")
 
