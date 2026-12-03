@@ -1,3 +1,7 @@
+"""
+Onglet Écuries : fiches constructeurs, métriques et liste des pilotes associés.
+"""
+
 from html import escape
 from pathlib import Path
 import pandas as pd
@@ -5,9 +9,9 @@ import streamlit as st
 
 PILOTES_CSV_PATH = Path("data/03_gold/pilotes.csv")
 
+# Icône SVG casque F1 affichée devant chaque pilote dans l'expander
 SVG_CASQUE_F1 = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" '
-    'style="vertical-align:-3px;margin-right:6px;flex-shrink:0;">'
+    '<svg class="ecurie-casque-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">'
     '<path fill="#D8F300" d="M12 3C6.8 3 3 6.8 3 12v4.5C3 18.4 4.6 20 6.5 20h11.8'
     'c1.5 0 2.7-1.2 2.7-2.7v-2.1c0-.9-.5-1.7-1.3-2.1l-1.5-.7V11c0-4.4-3.2-8-6.2-8z"/>'
     '<path fill="#0E1117" d="M11.5 9.2h7.6c.4 0 .7.3.8.7l.4 2.1c.1.5-.3.9-.8.9h-7.8'
@@ -19,12 +23,14 @@ SVG_CASQUE_F1 = (
 
 @st.cache_data
 def _charger_pilotes_local() -> pd.DataFrame:
+    """Charge la table pilotes.csv localement en repli si le contexte ne la contient pas."""
     if PILOTES_CSV_PATH.exists():
         return pd.read_csv(PILOTES_CSV_PATH, encoding="utf-8")
     return pd.DataFrame()
 
 
 def afficher(contexte: dict) -> None:
+    """Affiche les écuries engagées sur la période filtrée avec leurs pilotes."""
     debut, fin = contexte["annees"]
     exclure_tours_lents = contexte.get("exclure_tours_lents", False)
 
@@ -43,6 +49,7 @@ def afficher(contexte: dict) -> None:
         st.info("Aucune donnée de tour disponible pour afficher les écuries sur ce périmètre.")
         return
 
+    # Écarte les tours de départ (1 et 2) et le dernier tour de chaque GP si demandé
     if (
         exclure_tours_lents
         and {"id_grand_prix", "id_lap"}.issubset(df_laps.columns)
@@ -54,6 +61,7 @@ def afficher(contexte: dict) -> None:
         st.info("Aucun tour retenu après filtrage.")
         return
 
+    # Agrégation des performances par écurie puis jointure avec le référentiel constructeurs
     agg_ecuries = (
         df_laps.groupby("id_ecurie", as_index=False)
         .agg(
@@ -68,6 +76,7 @@ def afficher(contexte: dict) -> None:
     if df_ecuries is not None and not df_ecuries.empty and "id_ecurie" in df_ecuries.columns:
         agg_ecuries = agg_ecuries.merge(df_ecuries, on="id_ecurie", how="left")
 
+    # Prépare les lignes HTML des pilotes par écurie (triés par volume de tours)
     pilotes_par_ecurie: dict[int, list[str]] = {}
     if "id_pilote" in df_laps.columns:
         agg_dict: dict[str, tuple[str, str]] = {"nb_tours_pilote": ("id_lap", "count")}
@@ -98,24 +107,23 @@ def afficher(contexte: dict) -> None:
             nom = str(r.get("nom_pilote", "")).strip() if pd.notna(r.get("nom_pilote")) else ""
             identite = escape(f"{prenom} {nom}".strip() or f"Pilote #{int(r['id_pilote'])}")
 
+            periode_html = ""
             if "saison_min" in r and pd.notna(r["saison_min"]) and pd.notna(r["saison_max"]):
                 s_min, s_max = int(r["saison_min"]), int(r["saison_max"])
                 periode = f"{s_min}" if s_min == s_max else f"{s_min}–{s_max}"
-                ligne = (
-                    f"<div style='display:flex;align-items:center;margin:4px 0;'>"
-                    f"{SVG_CASQUE_F1}<span><strong>{identite}</strong> ({periode})</span></div>"
-                )
-            else:
-                ligne = (
-                    f"<div style='display:flex;align-items:center;margin:4px 0;'>"
-                    f"{SVG_CASQUE_F1}<span><strong>{identite}</strong></span></div>"
-                )
+                periode_html = f" ({periode})"
+
+            ligne = (
+                f"<div class='ecurie-pilote-ligne'>"
+                f"{SVG_CASQUE_F1}<span><strong>{identite}</strong>{periode_html}</span></div>"
+            )
 
             pilotes_par_ecurie.setdefault(eid, []).append(ligne)
 
     st.metric("Écuries couvertes", len(agg_ecuries))
     st.markdown("<br>", unsafe_allow_html=True)
 
+    # Affichage en grille de 3 cartes par ligne
     cols_par_ligne = 3
     for i in range(0, len(agg_ecuries), cols_par_ligne):
         cols = st.columns(cols_par_ligne)
@@ -124,8 +132,11 @@ def afficher(contexte: dict) -> None:
                 with st.container(border=True):
                     couleur = row.get("code_couleur")
                     if pd.notna(couleur) and str(couleur).startswith("#"):
+                        couleur_safe = escape(str(couleur).strip())
                         st.markdown(
-                            f"<div style='height:6px;border-radius:4px;background:{couleur};margin-bottom:8px;'></div>",
+                            f"<svg class='ecurie-color-bar' xmlns='http://www.w3.org/2000/svg' "
+                            f"viewBox='0 0 100 6' preserveAspectRatio='none' aria-hidden='true'>"
+                            f"<rect width='100' height='6' fill='{couleur_safe}' /></svg>",
                             unsafe_allow_html=True,
                         )
 
