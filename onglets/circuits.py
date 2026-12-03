@@ -1,3 +1,7 @@
+"""
+Onglet Circuits et utilitaires de normalisation des noms et tracés F1.
+"""
+
 import base64
 from pathlib import Path
 import pandas as pd
@@ -6,6 +10,7 @@ import streamlit as st
 ROOT_DIR = Path(__file__).resolve().parent.parent
 LAYOUTS_DIR = ROOT_DIR / "assets" / "track_layouts" / "white"
 
+# Libellés d'affichage forcés pour les 5 circuits cibles du projet
 NOMS_FORMATES_CIRCUITS = {
     "monza": "Monza",
     "monaco": "Monaco",
@@ -17,6 +22,7 @@ NOMS_FORMATES_CIRCUITS = {
 
 
 def get_dernier_layout(nom_circuit: str | None) -> Path | None:
+    """Retourne le tracé SVG le plus récent d'un circuit selon le suffixe numérique du fichier."""
     slug = str(nom_circuit or "").strip().lower()
     if not slug or not LAYOUTS_DIR.exists():
         return None
@@ -27,6 +33,7 @@ def get_dernier_layout(nom_circuit: str | None) -> Path | None:
 
 
 def formater_nom_circuit(nom_circuit: str | None, nom_officiel: str | None = None) -> str:
+    """Normalise le nom affiché d'un circuit depuis son slug ou son nom officiel."""
     slug = str(nom_circuit or "").strip().lower()
     if slug in NOMS_FORMATES_CIRCUITS:
         return NOMS_FORMATES_CIRCUITS[slug]
@@ -41,8 +48,10 @@ def construire_mapping_circuits(
     df_circuits: pd.DataFrame | None,
     df_gp: pd.DataFrame | None = None,
 ) -> dict[int, str]:
+    """Construit le mapping {id_circuit: libellé} en priorisant le référentiel circuits."""
     mapping: dict[int, str] = {}
 
+    # Repli initial via le nom de Grand Prix le plus fréquent si absent du référentiel
     if df_gp is not None and not df_gp.empty and {"id_circuit", "nom_grand_prix"}.issubset(df_gp.columns):
         gp_tmp = df_gp[["id_circuit", "nom_grand_prix"]].dropna(subset=["id_circuit", "nom_grand_prix"]).copy()
         gp_tmp["id_circuit"] = pd.to_numeric(gp_tmp["id_circuit"], errors="coerce")
@@ -54,6 +63,7 @@ def construire_mapping_circuits(
             modes = grp["nom_grand_prix"].mode()
             mapping[int(cid)] = str(modes.iloc[0]) if not modes.empty else str(grp["nom_grand_prix"].iloc[0])
 
+    # Surcharge avec les libellés normalisés de circuits.csv
     if df_circuits is not None and not df_circuits.empty and "id_circuit" in df_circuits.columns:
         c_tmp = df_circuits.copy()
         c_tmp["id_circuit"] = pd.to_numeric(c_tmp["id_circuit"], errors="coerce")
@@ -72,6 +82,7 @@ def construire_mapping_circuits(
 
 
 def afficher(contexte: dict) -> None:
+    """Affiche la grille des circuits actifs avec tracés SVG et statistiques de tours."""
     debut, fin = contexte["annees"]
     exclure_tours_lents = contexte.get("exclure_tours_lents", False)
 
@@ -88,6 +99,7 @@ def afficher(contexte: dict) -> None:
         st.info("Aucune donnée disponible pour afficher les circuits sur ce périmètre.")
         return
 
+    # Écarte les tours de départ (1 et 2) et le dernier tour de chaque GP si demandé
     if (
         exclure_tours_lents
         and {"id_grand_prix", "id_lap"}.issubset(df_laps.columns)
@@ -101,6 +113,7 @@ def afficher(contexte: dict) -> None:
 
     mapping_circuits = construire_mapping_circuits(df_circuits, df_gp)
 
+    # Agrégation des métriques par circuit puis enrichissement avec les métadonnées
     agg_circuits = (
         df_laps.dropna(subset=["id_circuit"])
         .groupby("id_circuit", as_index=False)
@@ -121,6 +134,7 @@ def afficher(contexte: dict) -> None:
     slug_col = "ref_circuit" if "ref_circuit" in agg_circuits.columns else "nom_circuit"
     nom_col = "nom_officiel" if "nom_officiel" in agg_circuits.columns else "nom_circuit"
 
+    # Affichage en grille de 3 cartes par ligne
     cols_par_ligne = 3
     for i in range(0, len(agg_circuits), cols_par_ligne):
         cols = st.columns(cols_par_ligne)
@@ -137,9 +151,9 @@ def afficher(contexte: dict) -> None:
                     if layout_path is not None and layout_path.exists():
                         b64_svg = base64.b64encode(layout_path.read_bytes()).decode("utf-8")
                         st.markdown(
-                            f"<div style='text-align:center;margin-bottom:8px;'>"
-                            f"<img src='data:image/svg+xml;base64,{b64_svg}' "
-                            f"style='width:100%;max-height:150px;object-fit:contain;' /></div>",
+                            f"<div class='circuit-layout-wrapper'>"
+                            f"<img class='circuit-layout-img' src='data:image/svg+xml;base64,{b64_svg}' />"
+                            f"</div>",
                             unsafe_allow_html=True,
                         )
 

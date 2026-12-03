@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+# st.set_page_config doit être appelé avant toute autre commande Streamlit
 st.set_page_config(
     page_title="Data to Survive — F1 Performance",
     page_icon="🏎️",
@@ -19,11 +20,14 @@ st.set_page_config(
 from onglets import accueil, circuits, ecuries, entonnoir, graph
 from onglets.circuits import construire_mapping_circuits, formater_nom_circuit
 
+# =============================================================================
+# CONFIGURATION & CONSTANTES
+# =============================================================================
 GOLD_DIR = Path("data/03_gold")
 IMAGE_BANDEAU_PATH = Path("assets/la_team.jpg")
 SVG_F1_PATH = Path("assets/f1-triple.svg")
-HAUTEUR_BANDEAU_PX = 240
 
+# Slugs reconnus pour pré-sélectionner les 5 circuits emblématiques du projet
 CIRCUITS_CIBLES_SLUGS = {
     "monza",
     "monaco",
@@ -33,6 +37,7 @@ CIRCUITS_CIBLES_SLUGS = {
     "suzuka",
 }
 
+# Plages de saisons associées aux ères réglementaires (None = tout l'historique)
 ERES = {
     "Toute l'ère moderne (1997–2026)": (1997, 2026),
     "Tout l'historique disponible": None,
@@ -44,7 +49,11 @@ ERES = {
 }
 
 
+# =============================================================================
+# FONCTIONS UTILITAIRES & CHARGEMENT DES DONNÉES
+# =============================================================================
 def charger_css(chemin: str = "assets/style.css") -> None:
+    """Injecte la feuille de style CSS globale dans l'application Streamlit."""
     css_path = Path(chemin)
     if css_path.exists():
         st.markdown(
@@ -55,6 +64,7 @@ def charger_css(chemin: str = "assets/style.css") -> None:
 
 @st.cache_data
 def _charger_image_base64(chemin: Path) -> str | None:
+    """Encode une image locale (SVG, PNG ou JPEG) en URI data base64."""
     if not chemin.exists():
         return None
     suffix = chemin.suffix.lower()
@@ -69,6 +79,7 @@ def _charger_image_base64(chemin: Path) -> str | None:
 
 
 def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos F1") -> None:
+    """Affiche le bandeau d'en-tête avec image de fond (ou en-tête simple en repli)."""
     img_uri = _charger_image_base64(IMAGE_BANDEAU_PATH)
     svg_uri = _charger_image_base64(SVG_F1_PATH)
 
@@ -81,27 +92,6 @@ def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos
     if not img_uri:
         st.markdown(
             f"""
-            <style>
-            .app-header-fallback {{
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 16px;
-                margin-bottom: 14px;
-            }}
-            .app-header-fallback h1 {{
-                margin: 0;
-                padding: 0;
-                font-size: 2rem;
-                line-height: 1.2;
-                color: #FFFFFF;
-            }}
-            .app-banner-svg {{
-                height: 46px;
-                width: auto;
-                flex-shrink: 0;
-            }}
-            </style>
             <div class="app-header-fallback">
                 <h1>{titre}</h1>
                 {svg_html}
@@ -113,49 +103,8 @@ def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos
 
     st.markdown(
         f"""
-        <style>
-        .app-banner {{
-            position: relative;
-            border-radius: 14px;
-            min-height: {HAUTEUR_BANDEAU_PX}px;
-            padding: 24px 28px;
-            margin-bottom: 14px;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-            background-image:
-                linear-gradient(90deg, rgba(14, 17, 23, 0.88) 0%, rgba(14, 17, 23, 0.55) 55%, rgba(14, 17, 23, 0.25) 100%),
-                url("{img_uri}");
-            background-size: cover;
-            background-position: center 35%;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            overflow: hidden;
-        }}
-        .app-banner-title-row {{
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 16px;
-            width: 100%;
-        }}
-        .app-banner h1 {{
-            margin: 0;
-            padding: 0;
-            font-size: 2rem;
-            line-height: 1.2;
-            color: #FFFFFF;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
-        }}
-        .app-banner-svg {{
-            height: 46px;
-            width: auto;
-            flex-shrink: 0;
-            margin-left: auto;
-            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
-        }}
-        </style>
         <div class="app-banner">
+            <img class="app-banner-bg" src="{img_uri}" alt="" />
             <div class="app-banner-title-row">
                 <h1>{titre}</h1>
                 {svg_html}
@@ -170,6 +119,7 @@ def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos
 def charger_donnees_gold() -> tuple[
     pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame
 ]:
+    """Charge et prépare les tables Gold (normalisation, dédoublonnage et jointures)."""
     circuits_path = GOLD_DIR / "circuits.csv"
     gp_path = GOLD_DIR / "grand_prix.csv"
     status_path = GOLD_DIR / "status.csv"
@@ -184,12 +134,14 @@ def charger_donnees_gold() -> tuple[
     df_ecuries = pd.read_csv(ecuries_path, encoding="utf-8") if ecuries_path.exists() else pd.DataFrame()
     df_pilotes = pd.read_csv(pilotes_path, encoding="utf-8") if pilotes_path.exists() else pd.DataFrame()
 
+    # Harmonise la colonne statut selon les versions d'export CSV
     if not df_laps.empty and "id_status" in df_laps.columns and "id_statu" not in df_laps.columns:
         df_laps = df_laps.rename(columns={"id_status": "id_statu"})
 
     if not df_pilotes.empty and "id_pilote" in df_pilotes.columns:
         df_pilotes = df_pilotes.drop_duplicates(subset=["id_pilote"]).reset_index(drop=True)
 
+    # Ajoute un libellé lisible à chaque circuit pour les filtres et graphiques
     if not df_circuits.empty:
         df_circuits["id_circuit"] = pd.to_numeric(df_circuits["id_circuit"], errors="coerce").astype("Int64")
         slug_col = "ref_circuit" if "ref_circuit" in df_circuits.columns else "nom_circuit"
@@ -199,6 +151,7 @@ def charger_donnees_gold() -> tuple[
             axis=1,
         )
 
+    # Enrichit les tours avec la saison, le circuit et les informations du Grand Prix
     if not df_laps.empty and not df_gp.empty:
         df_laps = df_laps.merge(
             df_gp[["id_grand_prix", "id_saison", "id_circuit", "nom_grand_prix", "date_grand_prix"]],
@@ -238,6 +191,7 @@ if not df_gp.empty and "id_circuit" in df_gp.columns:
         if cid not in ids_disponibles:
             ids_disponibles.append(cid)
 
+# Regroupe plusieurs identifiants sous un même libellé (ex. variantes d'un même circuit)
 label_to_ids: dict[str, list[int]] = {}
 for cid in ids_disponibles:
     lbl = mapping_circuits.get(cid, f"Circuit #{cid}").strip()
@@ -329,6 +283,7 @@ ids_circuits_actifs = [
     cid for lbl in circuits_actifs for cid in label_to_ids.get(lbl, [])
 ]
 
+# Identifie les statuts correspondant à une course terminée (à défaut, codes 1 et 11–19)
 if not df_status.empty and {"id_statu", "libelle_statu"}.issubset(df_status.columns):
     mask_valide = df_status["libelle_statu"].astype(str).str.match(
         r"^(Finished|\+\d+\s+Laps?)$", case=False, na=False
@@ -346,6 +301,7 @@ if not df_gp_filtre.empty:
         else:
             df_gp_filtre = df_gp_filtre.iloc[0:0]
 
+# Paliers intermédiaires conservés pour alimenter l'entonnoir de filtrage
 df_laps_annees = pd.DataFrame()
 df_laps_circuits = pd.DataFrame()
 df_laps_filtres = pd.DataFrame()
@@ -379,13 +335,14 @@ else:
 # =============================================================================
 _afficher_bandeau_global("Data to Survive — Vitesse & Chronos F1")
 
+# Dictionnaire partagé entre tous les onglets
 contexte = {
     "circuits": circuits_actifs,
     "nb_circuits_affiches": nb_circuits_affiches,
     "perimetre_circuits": perimetre_circuits,
     "ids_circuits": None if perimetre_circuits == "Tous les circuits" else ids_circuits_actifs,
     "ere": ere_choisie,
-    "nb_eres": len(ERES) - 2,
+    "nb_eres": len(ERES) - 2,  # Exclut les deux options globales du comptage des ères
     "annees": annees_selectionnees,
     "uniquement_termines": uniquement_termines,
     "exclure_tours_lents": exclure_tours_lents,

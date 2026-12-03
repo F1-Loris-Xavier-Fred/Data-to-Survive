@@ -1,3 +1,6 @@
+/* ==========================================================================
+   Palette & variables globales (Data to Survive)
+   ========================================================================== */
 :root {
   --dts-bg-dark: #12161b;
   --dts-surface: #1b2129;
@@ -7,11 +10,15 @@
   --dts-white: #ffffff;
 }
 
+/* ==========================================================================
+   Mise en page globale & barre latérale Streamlit
+   ========================================================================== */
 .block-container {
   padding-top: 3.5rem !important;
   padding-bottom: 2rem !important;
 }
 
+/* Masque l'en-tête natif de la barre latérale pour remonter le logo */
 [data-testid="stSidebarHeader"] {
   display: none;
 }
@@ -45,6 +52,9 @@ h1 span.dts-accent {
   margin: 20px 0;
 }
 
+/* ==========================================================================
+   Composants Streamlit (métriques, onglets, accessibilité)
+   ========================================================================== */
 [data-testid="stMetricValue"] {
   color: var(--dts-lime) !important;
 }
@@ -66,4 +76,136 @@ input:focus-visible,
 [data-baseweb="select"] > div:focus-within {
   outline: 2px solid var(--dts-lime) !important;
   outline-offset: 2px !important;
+}
+
+/* ==========================================================================
+   Bandeau principal (app.py)
+   ========================================================================== */
+/* En-tête de repli affiché si l'image de fond est absente */
+.app-header-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-left: auto;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.app-banner {
+  position: relative;
+  border-radius: 14px;
+  min-height: 240px;
+  padding: 24px 28px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+/* Image de fond du bandeau (priorité sur les règles img de Streamlit) */
+.app-banner .app-banner-bg {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 35% !important;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Voile sombre dégradé pour garantir le contraste du titre sur la photo */
+.app-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(14, 17, 23, 0.88) 0%,
+    rgba(14, 17, 23, 0.55) 55%,
+    rgba(14, 17, 23, 0.25) 100%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Conteneur du titre et du logo placé au-dessus de l'image et du voile */
+.app-banner-title-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+}
+
+.app-header-fallback h1,
+.app-banner h1 {
+  margin: 0;
+  padding: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+  color: var(--dts-white);
+}
+
+.app-banner h1 {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.app-header-fallback .app-banner-svg,
+.app-banner .app-banner-svg {
+  height: 46px !important;
+  width: auto !important;
+  flex-shrink: 0;
+}
+
+.app-banner .app-banner-svg {
+  margin-left: auto;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
+}
+
+/* ==========================================================================
+   Onglet Circuits (onglets/circuits.py)
+   ========================================================================== */
+.circuit-layout-wrapper {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.circuit-layout-img {
+  width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+}
+
+/* ==========================================================================
+   Onglet Écuries (onglets/ecuries.py)
+   ========================================================================== */
+/* Icône casque alignée verticalement avec le nom du pilote */
+.ecurie-casque-svg {
+  vertical-align: -3px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.ecurie-pilote-ligne {
+  display: flex;
+  align-items: center;
+  margin: 4px 0;
+}
+
+/* Barre de couleur d'écurie (overflow: hidden pour appliquer l'arrondi au SVG) */
+.ecurie-color-bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
 }
