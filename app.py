@@ -17,6 +17,11 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+from onglets.auth import gerer_acces
+# Verrou d'accès : bloque toute l'application tant que l'utilisateur n'est pas loggé
+if not gerer_acces():
+    st.stop()
+
 from onglets import accueil, circuits, ecuries, entonnoir, graph
 from onglets.circuits import construire_mapping_circuits, formater_nom_circuit
 
@@ -116,7 +121,7 @@ def _afficher_bandeau_global(titre: str = "Data to Survive — Vitesse & Chronos
 
 
 @st.cache_data
-def charger_donnees_gold() -> tuple[
+def charger_donnees_gold_csv() -> tuple[ # Obsolète mais on garde au cas où
     pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame
 ]:
     """Charge et prépare les tables Gold (normalisation, dédoublonnage et jointures)."""
@@ -162,6 +167,54 @@ def charger_donnees_gold() -> tuple[
 
     return df_circuits, df_gp, df_status, df_laps, df_ecuries, df_pilotes
 
+@st.cache_data
+def charger_donnees_gold() -> tuple[
+    pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame
+]:
+    """Charge et prépare les tables Gold depuis Snowflake"""
+    conn = st.connection("snowflake")
+
+    def lire_table(nom_table: str) -> pd.DataFrame:
+        df = conn.query(f"SELECT * FROM DTOS.GOLD.{nom_table}", ttl=3600)
+        df.columns = df.columns.str.lower()
+        return df
+
+    df_circuits = lire_table("CIRCUITS")
+    df_gp = lire_table("GRAND_PRIX")
+    df_status = lire_table("STATUS")
+    df_laps = lire_table("RESULTATS_LAPS")
+    df_ecuries = lire_table("ECURIES")
+    df_pilotes = lire_table("PILOTES")
+
+    # Convertit LAP_TIME (objet datetime.time côté Snowflake) au format texte attendu par les onglets
+    if not df_laps.empty and "lap_time" in df_laps.columns:
+        df_laps["lap_time"] = df_laps["lap_time"].apply(
+            lambda x: str(x) if pd.notna(x) else None
+        )
+
+    if not df_pilotes.empty and "id_pilote" in df_pilotes.columns:
+        df_pilotes = df_pilotes.drop_duplicates(subset=["id_pilote"]).reset_index(drop=True)
+
+    # Ajoute un libellé lisible à chaque circuit pour les filtres et graphiques
+    if not df_circuits.empty:
+        df_circuits["id_circuit"] = pd.to_numeric(df_circuits["id_circuit"], errors="coerce").astype("Int64")
+        slug_col = "ref_circuit" if "ref_circuit" in df_circuits.columns else "nom_circuit"
+        nom_col = "nom_officiel" if "nom_officiel" in df_circuits.columns else "nom_circuit"
+        df_circuits["label_circuit"] = df_circuits.apply(
+            lambda r: formater_nom_circuit(r.get(slug_col, ""), r.get(nom_col)),
+            axis=1,
+        )
+
+    # Enrichit les tours avec la saison, le circuit et les informations du Grand Prix
+    if not df_laps.empty and not df_gp.empty:
+        df_laps = df_laps.merge(
+            df_gp[["id_grand_prix", "id_saison", "id_circuit", "nom_grand_prix", "date_grand_prix"]],
+            on="id_grand_prix",
+            how="left",
+        )
+        df_laps["annee"] = pd.to_numeric(df_laps["id_saison"], errors="coerce")
+
+    return df_circuits, df_gp, df_status, df_laps, df_ecuries, df_pilotes
 
 charger_css()
 df_circuits, df_gp, df_status, df_laps, df_ecuries, df_pilotes = charger_donnees_gold()
