@@ -36,7 +36,7 @@ def gerer_acces() -> bool:
         user = st.session_state["user"]
         with st.sidebar:
             st.markdown(f"Connecté : **{user['nom_user']}** (`{user['role']}`)")
-            if st.button("Se déconnecter", use_container_width=True):
+            if st.button("Se déconnecter", width='stretch'):
                 st.session_state["user"] = None
                 st.rerun()
         return True
@@ -48,7 +48,7 @@ def gerer_acces() -> bool:
         with st.form("form_login"):
             nom = st.text_input("Identifiant")
             mdp = st.text_input("Mot de passe", type="password")
-            if st.form_submit_button("Se connecter", use_container_width=True):
+            if st.form_submit_button("Se connecter", width='stretch'):
                 user_info = verifier_connexion(nom, mdp)
                 if user_info:
                     st.session_state["user"] = user_info

@@ -120,7 +120,7 @@ def _tracer_histogramme_circuit(
         margin={"l": 15, "r": 15, "t": 38, "b": 20},
         height=330,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
 
 def afficher(contexte: dict) -> None:
@@ -288,7 +288,7 @@ def afficher(contexte: dict) -> None:
                     df_v[["ere", "id_saison", "circuit_label", "nb_tours", "vitesse_val", "longueur_moy_km"]].rename(
                         columns={"vitesse_val": titre_graph_vitesse}
                     ),
-                    use_container_width=True,
+                    width='stretch',
                     hide_index=True,
                 )
 
@@ -326,6 +326,6 @@ def afficher(contexte: dict) -> None:
                     df_c[["ere", "id_saison", "circuit_label", "nb_tours", "temps_val", "longueur_moy_km"]].rename(
                         columns={"temps_val": titre_graph_chrono}
                     ),
-                    use_container_width=True,
+                    width='stretch',
                     hide_index=True,
                 )

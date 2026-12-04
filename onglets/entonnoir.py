@@ -74,4 +74,4 @@ def afficher(contexte: dict) -> None:
         margin={"l": 20, "r": 20, "t": 20, "b": 20},
         height=400,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')

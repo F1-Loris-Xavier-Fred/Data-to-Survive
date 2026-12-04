@@ -55,4 +55,4 @@ def afficher(contexte: dict) -> None:
     # st.markdown("<br>", unsafe_allow_html=True)
     # img_home = Path("assets/la_team.jpg")
     # if img_home.exists():
-    #     st.image(str(img_home), use_container_width=True)
+    #     st.image(str(img_home), width='stretch')

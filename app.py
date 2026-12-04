@@ -224,7 +224,7 @@ df_circuits, df_gp, df_status, df_laps, df_ecuries, df_pilotes = charger_donnees
 # =============================================================================
 logo_texte_path = Path("assets/logo_text_color.png")
 if logo_texte_path.exists():
-    st.sidebar.image(str(logo_texte_path), use_container_width=True)
+    st.sidebar.image(str(logo_texte_path), width='stretch')
 else:
     st.sidebar.caption("Vitesse & Chronos en course")
 
