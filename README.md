@@ -9,7 +9,7 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 ## 🎯 Objectifs du projet (Focus Courses — Axe 1)
 
 * Mesurer l'évolution des temps au tour et des vitesses par circuit, saison et ère réglementaire.
-* Isoler les courses validées via la gestion des status d'arrivée afin d'éviter les biais liés aux abandons précoces.
+* Isoler les courses validées via la gestion des status d'arrivée (`id_statu` égal à `1` ou compris entre `11` et `19`) afin d'éviter les biais liés aux abandons précoces.
 * Restituer les analyses via une base relationnelle **Snowflake** et une application interactive **Streamlit**.
 
 ---
@@ -47,31 +47,33 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 * **`drivers.csv`** : informations pilotes (`driverId`, `driverRef`, `forename`, `surname`, `nationality`).
 * **`constructors.csv`** : informations écuries (`constructorId`, `constructorRef`, `name`, `nationality`).
 * **`status.csv`** : libellés des status de fin de course (`statusId`, `status`).
-* **`results.csv`** : résultats par pilote et par course (`raceId`, `driverId`, `constructorId`, `statusId`, `fastestLapTime`, `fastestLapSpeed`).
-* **`lap_times.csv`** : temps tour par tour (`raceId`, `driverId`, `lap`, `milliseconds`).
+* **`results.csv`** : résultats par pilote et par course (`raceId`, `driverId`, `constructorId`, `statusId`).
+* **`lap_times.csv`** : temps tour par tour (`raceId`, `driverId`, `lap`, `time`, `milliseconds`).
 
 #### 2. `F1DB` (`data/01_bronze/` et `data/02_silver/`)
-* **`f1db-races.csv`** : calendrier des Grands Prix et longueurs de tracé (`courseLength`, `laps`, `year`, `date`).
+* **`f1db-races.csv`** : identifiants historiques des Grands Prix (`id`), calendrier (`year`, `round`, `date`) et longueurs de tracé (`courseLength`).
 * **`f1db-races-fastest-laps.csv`** : meilleurs tours par pilote et par course (`raceId`, `driverId`, `lap`, `time`, `timeMillis`).
 * **`f1db-constructors-chronology.csv`** : filiation et chronologie des écuries (`parentConstructorId`, `constructorId`, `yearFrom`, `yearTo`).
 
-#### 3. `Country List` (`data/01_bronze/dataset_6.zip` et `data/02_silver/`)
-* **`countries.csv`** : référentiel ISO 3166-1 reliant pays et nationalités (`num_code`, `alpha_2_code`, `alpha_3_code`, `en_short_name`, `nationality`), utilisé pour associer les nationalités (`pilotes`, `ecuries`) et les pays (`circuits`) aux codes pays à 2 lettres (`id_pays`, ex. `French` -> `fr`).
+#### 3. `Country List` & Visuels (`data/01_bronze/dataset_6.zip` et `data/02_silver/`)
+* **`countries.csv`** : référentiel ISO 3166-1 reliant pays et nationalités (`alpha_2_code`, `nationality`), utilisé pour associer les nationalités (`pilotes`, `ecuries`) aux codes pays à 2 lettres (`id_pays`).
+* **`traces_drapeaux_circuits.csv`** : correspondance entre les circuits, les codes pays (`pays_code -> id_pays`) et les URLs des tracés (`url_img_circuit`).
+
 ---
 
-## 🗄️ Architecture de la base de données (V3 — `F1_Data`)
+## 🗄️ Architecture de la base de données (`F1_Data`)
 
 | Nom | Description |
 | :--- | :--- |
 | **`pays`** | Référentiel des pays (`id_pays`, `nom_pays`, `url_drapeau`) |
-| **`circuits`** | Les 5 circuits étudiés (`id_circuit`, `nom_circuit`, `id_pays`, `url_img_circuit`) |
-| **`ecuries`** | Constructeurs engagés (`id_ecurie`, `id_pays`, `nom_ecurie`, `code_couleur`, `url_logo`) |
+| **`circuits`** | Les 5 circuits étudiés et le référentiel des tracés (`id_circuit`, `nom_circuit`, `nom_officiel`, `id_pays`, `url_img_circuit`) |
+| **`ecuries`** | Constructeurs engagés (`id_ecurie`, `ref_ecurie`, `nom_ecurie`, `id_pays`, `code_couleur`, `url_logo`) |
 | **`pilotes`** | Pilotes engagés (`id_pilote`, `nom_pilote`, `prenom_pilote`, `id_pays`, `url_img_casque`) |
 | **`reglementations`** | Ères réglementaires (`id_reglementation`, `nom_ere`, `caracteristiques`, `annee_deb_regle`, `annee_fin_regle`) |
 | **`saisons`** | Saisons rattachées aux réglementations (`id_saison`, `id_reglementation`) |
 | **`grand_prix`** | Grands Prix disputés sur le périmètre retenu (`id_grand_prix`, `id_saison`, `id_circuit`, `nom_grand_prix`, `date_grand_prix`) |
-| **`status`** | status de fin de course (`id_statut`, `libelle_statut`) |
-| **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statut`, `lap_time`, `lap_avg_speed`) |
+| **`status`** | Status de fin de course (`id_statu`, `libelle_statu`) |
+| **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time`, `lap_length`) |
 | **`users`** | Comptes et rôles applicatifs (`id_user`, `nom_user`, `mdp_user`, `role`) |
 
 ---
@@ -79,8 +81,8 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 ## 🛠️ Stack technique & Pipeline (Architecture Médaillon)
 
 1. **Bronze (`data/01_bronze/`) :** stockage brut des archives `.zip` et des CSV sources non modifiés.
-2. **Silver (`data/02_silver/`) :** extraction, filtrage sur la période **1997–2026** et les **5 circuits**, et normalisation des CSV intermédiaires.
-3. **Gold (`data/03_gold/`) :** génération des tables finales nettoyées prêtes pour le chargement.
+2. **Silver (`data/02_silver/`) :** extraction, audit des formats et des faux nuls (`\N`, `-`, `?`, `null` -> `NaN`), et normalisation des CSV intermédiaires.
+3. **Gold (`data/03_gold/`) :** génération des tables finales nettoyées prêtes pour le chargement via les notebooks `scripts/clean_*.ipynb`.
 4. **Stockage & Modélisation (Snowflake) :** création du schéma (`sql/schema.sql`), chargement des données et requêtage SQL.
 5. **Visualisation (Streamlit) :** application interactive modulaire (`app.py`, `onglets/`).
 
@@ -88,7 +90,13 @@ Analyse historique des performances en Formule 1 (**1997–2026**) sur cinq circ
 
 ### Dictionnaire Gold & Alimentation de `data/03_gold/`
 
-Le fichier **`docs/dictionnaire_csv_gold.md`** documente la structure exacte des CSV produits dans **`data/03_gold/`** (colonnes, types, contraintes et fichiers `data/02_silver/` utilisés en entrée), incluant les adaptations et simplifications décidées pour la couche Gold avant chargement dans Snowflake. Pour remplir `data/03_gold/`, chaque notebook de nettoyage dédié dans `scripts/` (ex. `clean_circuits.ipynb`, `clean_status.ipynb`, `clean_lap_times.ipynb`) lit les CSV filtrés de `data/02_silver/` sur le périmètre **1997–2026** et les **5 circuits**, nettoie et renomme les champs selon le dictionnaire Gold, puis exporte le CSV final correspondant dans `data/03_gold/`.
+Les fichiers **`docs/dictionnaire_csv_gold.md`** et **`docs/readme_script.md`** documentent la structure exacte des CSV produits dans **`data/03_gold/`** ainsi que le détail de chaque notebook de nettoyage :
+
+* `clean_circuits.ipynb` -> `circuits_test.csv` / `circuits.csv`
+* `clean_constructors.ipynb` -> `ecuries.csv`
+* `clean_drivers.ipynb` -> `pilotes.csv`
+* `clean_status.ipynb` -> `status.csv`
+* `clean_lap_times.ipynb` -> `resultats_laps.csv` (filtré sur les courses terminées avec `id_statu` égal à `1` ou compris entre `11` et `19`) et `grand_prix.csv`
 
 ---
 
@@ -97,29 +105,37 @@ Le fichier **`docs/dictionnaire_csv_gold.md`** documente la structure exacte des
 ```text
 Data-to-Survive/
 ├── .streamlit/
-│   └── config.toml          # Configuration du thème Streamlit
+│   └── config.toml               # Configuration du thème Streamlit
+├── assets/                       # Logos et feuille de style CSS
 ├── data/
-│   ├── 01_bronze/           # Archives brutes (.zip) et CSV sources non modifiés
-│   ├── 02_silver/           # CSV extraits et filtrés (1997–2026, 5 circuits)
-│   └── 03_gold/             # Fichiers CSV finaux nettoyés prêts pour Snowflake
+│   ├── 01_bronze/                # Archives brutes (.zip) et CSV sources non modifiés
+│   ├── 02_silver/                # CSV extraits et audités
+│   └── 03_gold/                  # Fichiers CSV finaux nettoyés prêts pour Snowflake
 ├── docs/
 │   ├── cahier_des_charges.md
-│   └── dictionnaire_tables.md  # Dictionnaire des données et modèle relationnel (V3)
+│   ├── dictionnaire_csv_gold.md
+│   ├── dictionnaire_tables.md    # Dictionnaire des données et modèle relationnel
+│   └── readme_script.md          # Documentation détaillée des notebooks de nettoyage
 ├── onglets/
 │   ├── __init__.py
-│   ├── accueil.py           # Vue d'ensemble et KPIs globaux
-│   ├── vitesse.py           # Axe 1 : Vitesse & Chronos
-│   ├── circuits.py          # Comparatif des 5 circuits
-│   └── ecuries.py           # Analyse par écurie
+│   ├── accueil.py                # Vue d'ensemble et KPIs globaux
+│   ├── entonnoir.py              # Filtrage progressif et entonnoir de données
+│   ├── graph.py                  # Visualisations chronos et vitesses par ère
+│   ├── circuits.py               # Comparatif des 5 circuits
+│   └── ecuries.py                # Analyse par écurie
 ├── scripts/
-│   ├── clean_data.py        # Nettoyage et préparation des données (Bronze -> Silver -> Gold)
-│   └── load_snowflake.py    # Chargement des tables Gold dans Snowflake
+│   ├── clean_circuits.ipynb      # Nettoyage des circuits et visuels
+│   ├── clean_constructors.ipynb  # Nettoyage des écuries et codes pays
+│   ├── clean_drivers.ipynb       # Nettoyage des pilotes et codes pays
+│   ├── clean_lap_times.ipynb     # Nettoyage des tours, longueurs, statuts et GP
+│   ├── clean_status.ipynb        # Nettoyage des libellés de statuts
+│   └── load_snowflake.py         # Chargement des tables Gold dans Snowflake
 ├── sql/
-│   └── schema.sql           # Création des tables (V3)
+│   └── schema.sql                # Création des tables
 ├── .gitignore
-├── app.py                   # Point d'entrée de l'application Streamlit
+├── app.py                        # Point d'entrée de l'application Streamlit
 ├── README.md
-└── requirements.txt         # Dépendances Python
+└── requirements.txt              # Dépendances Python
 ```
 
 ---

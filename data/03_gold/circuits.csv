@@ -1,6 +1,79 @@
-id_circuit,nom_circuit,nom_officiel,id_pays,url_img_circuit
-6,monaco,Circuit de Monaco,MC,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/paoa2dibpe6ahdtueixu"
-9,silverstone,Silverstone Circuit,GB,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/br99wj9obbe1e7csht30"
-13,spa,Circuit de Spa-Francorchamps,BE,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/t3mrnel2yc70uzjlvp3d"
-14,monza,Autodromo Nazionale di Monza,IT,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/ilxcwsqqpbvb1dciw9wv"
-22,suzuka,Suzuka Circuit,JP,"https://img.redbull.com/image/upload/e_trim:10:transparent/c_limit,w_500,h_500,f_auto,q_auto/redbullcom/2020/2/12/rxu1tjqxezq1h6ruckgr"
+id_circuit,ref_circuit,nom_circuit,id_pays
+1,melbourne,Albert Park Grand Prix Circuit,AU
+2,sepang,Sepang International Circuit,MY
+3,bahrain,Bahrain International Circuit,BH
+4,catalunya,Circuit de Barcelona-Catalunya,ES
+5,istanbul,Istanbul Park,TR
+6,monaco,Circuit de Monaco,MC
+7,montreal,Circuit Gilles Villeneuve,CA
+8,magny-cours,Circuit de Nevers Magny-Cours,FR
+9,silverstone,Silverstone Circuit,GB
+10,hockenheimring,Hockenheimring,DE
+11,hungaroring,Hungaroring,HU
+12,valencia,Valencia Street Circuit,ES
+13,spa-francorchamps,Circuit de Spa-Francorchamps,BE
+14,monza,Autodromo Nazionale di Monza,IT
+15,marina-bay,Marina Bay Street Circuit,SG
+16,fuji,Fuji Speedway,JP
+17,shanghai,Shanghai International Circuit,CN
+18,interlagos,Autódromo José Carlos Pace,BR
+19,indianapolis,Indianapolis Motor Speedway,US
+20,nurburgring,Nürburgring,DE
+21,imola,Autodromo Enzo e Dino Ferrari,IT
+22,suzuka,Suzuka Circuit,JP
+24,yas-marina,Yas Marina Circuit,AE
+25,buenos-aires,Autódromo Juan y Oscar Gálvez,AR
+26,jerez,Circuito de Jerez,ES
+27,estoril,Autódromo do Estoril,PT
+28,aida,Okayama International Circuit,JP
+29,adelaide,Adelaide Street Circuit,AU
+30,kyalami,Kyalami,ZA
+31,donington,Donington Park,GB
+32,mexico-city,Autódromo Hermanos Rodríguez,MX
+33,phoenix,Phoenix street circuit,US
+34,paul-ricard,Circuit Paul Ricard,FR
+35,yeongam,Korean International Circuit,KR
+36,jacarepagua,Autódromo Internacional Nelson Piquet,BR
+37,detroit,Detroit Street Circuit,US
+38,brands-hatch,Brands Hatch,GB
+39,zandvoort,Circuit Park Zandvoort,NL
+40,zolder,Zolder,BE
+41,dijon,Dijon-Prenois,FR
+42,dallas,Fair Park,US
+43,long-beach,Long Beach,US
+44,caesars-palace,Las Vegas Street Circuit,US
+45,jarama,Jarama,ES
+46,watkins-glen,Watkins Glen,US
+47,anderstorp,Scandinavian Raceway,SE
+48,mosport,Mosport International Raceway,CA
+49,montjuic,Montjuïc,ES
+50,nivelles,Nivelles-Baulers,BE
+51,clermont-ferrand,Charade Circuit,FR
+52,mont-tremblant,Circuit Mont-Tremblant,CA
+53,rouen,Rouen-Les-Essarts,FR
+54,bugatti,Le Mans,FR
+55,reims,Reims-Gueux,FR
+56,east-london,Prince George Circuit,ZA
+57,zeltweg,Zeltweg,AT
+58,aintree,Aintree,GB
+59,porto,Circuito da Boavista,PT
+60,riverside,Riverside International Raceway,US
+61,avus,AVUS,DE
+62,monsanto,Monsanto Park Circuit,PT
+63,sebring,Sebring International Raceway,US
+64,ain-diab,Ain Diab,MA
+65,pescara,Pescara Circuit,IT
+66,bremgarten,Circuit Bremgarten,CH
+67,pedralbes,Circuit de Pedralbes,ES
+68,buddh,Buddh International Circuit,IN
+69,austin,Circuit of the Americas,US
+70,spielberg,Red Bull Ring,AT
+71,sochi,Sochi Autodrom,RU
+73,baku,Baku City Circuit,AZ
+75,portimao,Autódromo Internacional do Algarve,PT
+76,mugello,Autodromo Internazionale del Mugello,IT
+77,jeddah,Jeddah Corniche Circuit,SA
+78,lusail,Losail International Circuit,QA
+79,miami,Miami International Autodrome,US
+80,las-vegas,Las Vegas Strip Street Circuit,US
+81,madring,Madring,ES

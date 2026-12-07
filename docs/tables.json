@@ -557,7 +557,7 @@
         },
         {
           "id": "ColCuXyWyESQtK4_9hc6C",
-          "name": "id_statut",
+          "name": "id_statu",
           "type": "INT",
           "default": "",
           "check": "",
@@ -611,7 +611,7 @@
       "locked": false,
       "fields": [
         {
-          "name": "id_statut",
+          "name": "id_statu",
           "type": "INT",
           "default": "",
           "check": "",
@@ -625,7 +625,7 @@
         },
         {
           "id": "oMj6eOhc75-P8XTKltAEy",
-          "name": "libelle_statut",
+          "name": "libelle_statu",
           "type": "VARCHAR",
           "default": "",
           "check": "",
@@ -728,7 +728,7 @@
       ],
       "updateConstraint": "No action",
       "deleteConstraint": "No action",
-      "name": "fk_status_id_statut_resultats",
+      "name": "fk_status_id_statu_resultats",
       "color": "#808080",
       "id": "jHmSwoLPAqgYXpNunTuKG"
     },

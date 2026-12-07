@@ -2,7 +2,7 @@
 
 **Équipe :** Fred • Xavier • Loris  
 **Durée :** 10 jours (2 semaines)  
-**Stack Technique :** Python (Pandas) • Snowflake • Streamlit
+**Stack Technique :** Python (Pandas / Jupyter) • Snowflake • Streamlit
 
 ## 🎯 1. Problématique & Périmètre d'Analyse
 
@@ -27,7 +27,7 @@
 
 ---
 
-## 📦 2. Sources de Datasets & Pipeline Médaillon (`scripts/clean_data.py`)
+## 📦 2. Sources de Datasets & Pipeline Médaillon (`scripts/`)
 
 ### Sources utilisées (format multi-tables CSV)
 
@@ -35,15 +35,22 @@
    * *Archives :* `data/01_bronze/dataset_1.zip` à `dataset_5.zip` (référentiel principal sur `dataset_2.zip` pour les IDs numériques `lap_times.csv` et `status.csv`)
    * *Fichiers clés :* `circuits.csv`, `races.csv`, `results.csv`, `lap_times.csv`, `status.csv`, `drivers.csv`, `constructors.csv`.
 2. **F1DB (`f1db/f1db` — Licence CC-BY-4.0)**
-   * *Fichiers clés (`data/01_bronze/` et `data/02_silver/`) :* `f1db-races.csv` (longueurs de tracé `courseLength`, `laps`), `f1db-races-fastest-laps.csv`, `f1db-constructors-chronology.csv`.
+   * *Fichiers clés (`data/01_bronze/` et `data/02_silver/`) :* `f1db-races.csv` (identifiants historiques de GP `id` et longueurs de tracé `courseLength`), `f1db-races-fastest-laps.csv`, `f1db-constructors-chronology.csv`.
 3. **Country List (`Imagin-io/country-nationality-list` — ISO 3166-1)**
    * *Archive / Fichier :* `data/01_bronze/dataset_6.zip` -> `data/02_silver/countries.csv` (`alpha_2_code`, `nationality`) pour la correspondance nationalités/pays vers les codes pays à 2 lettres (`id_pays`).
+4. **Visuels Circuits (`traces_drapeaux_circuits.csv`)**
+   * *Fichier clé (`data/02_silver/`) :* Correspondance entre circuits, codes pays (`pays_code -> id_pays`) et URLs des tracés (`url_img_circuit`).
 
-### Architecture Médaillon & Nettoyage (`scripts/clean_data.py`)
+### Architecture Médaillon & Notebooks de Nettoyage (`scripts/*.ipynb`)
 
 * **`data/01_bronze/` (Brut) :** Stockage des archives `.zip` et des exports CSV bruts non modifiés.
-* **`data/02_silver/` (Intermédiaire) :** Extraction, remplacement des valeurs nulles spécifiques (`\N` -> `NaN`), filtrage strict sur `1997–2026` et les 5 circuits (`Monza`, `Monaco`, `Spa-Francorchamps`, `Silverstone`, `Suzuka`), et harmonisation des clés (dont `countries.csv` pour `alpha_2_code`).
-* **`data/03_gold/` (Prêt pour Snowflake) :** Production des tables normalisées du modèle **V3 (`F1_Data`)** (`pays`, `circuits`, `ecuries`, `pilotes`, `reglementations`, `saisons`, `grand_prix`, `status`, `resultats_laps`, `users`) avec formatage des chronos au tour (`lap_time` en `TIME`) et calcul de la vitesse moyenne au tour (`lap_avg_speed`).
+* **`data/02_silver/` (Intermédiaire) :** Extraction, audit des formats et des faux nuls (`\N`, `-`, `?`, `null` -> `NaN`), et préparation des tables intermédiaires.
+* **`data/03_gold/` (Prêt pour Snowflake & Streamlit) :** Exécution des notebooks spécialisés (`clean_circuits.ipynb`, `clean_constructors.ipynb`, `clean_drivers.ipynb`, `clean_lap_times.ipynb`, `clean_status.ipynb`) pour produire les tables normalisées du modèle **`F1_Data`** :
+  * `circuits_test.csv` / `circuits.csv` (circuits avec codes pays et URLs de tracés)
+  * `ecuries.csv` (constructeurs harmonisés, chronologie 1997–2026 et `id_pays` ISO-3166)
+  * `pilotes.csv` (pilotes dédoublonnés avec `id_pays` ISO-3166)
+  * `status.csv` (libellés de statuts nettoyés sur `id_statu`)
+  * `grand_prix.csv` et `resultats_laps.csv` (chronos au tour `lap_time`, longueur `lap_length`, filtrés sur les courses terminées avec `id_statu` égal à `1` ou compris entre `11` et `19`).
 
 ---
 
