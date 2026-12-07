@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <rect width="1600" height="900" fill="#0F172A" />
+
+
+  <text x="80" y="55" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="bold">PIPELINE DE NETTOYAGE &amp; FUSION DES DONNÉES (02_SILVER → 03_GOLD)</text>
+  <line x1="80" y1="72" x2="1520" y2="72" stroke="#1E293B" stroke-width="2" />
+
+
+  <g id="col-silver">
+    <rect x="80" y="100" width="320" height="740" rx="12" fill="#1E293B" fill-opacity="0.45" stroke="#64748B" stroke-width="2" />
+    <text x="240" y="135" fill="#94A3B8" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle">02_SILVER (Sources brutes)</text>
+
+    <g id="s-status">
+      <rect x="110" y="160" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="191" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">status.csv</text>
+    </g>
+
+    <g id="s-circuits">
+      <rect x="110" y="232" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="263" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">circuits.csv</text>
+    </g>
+
+    <g id="s-f1db">
+      <rect x="110" y="304" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="335" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">f1db-races.csv</text>
+    </g>
+
+    <g id="s-races">
+      <rect x="110" y="376" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="407" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">races.csv</text>
+    </g>
+
+    <g id="s-laptimes">
+      <rect x="110" y="448" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="479" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">lap_times.csv</text>
+    </g>
+
+    <g id="s-results">
+      <rect x="110" y="520" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="551" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">results.csv</text>
+    </g>
+
+    <g id="s-constructors">
+      <rect x="110" y="592" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="623" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">constructors.csv</text>
+    </g>
+
+    <g id="s-countries">
+      <rect x="110" y="664" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="695" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">countries.csv</text>
+    </g>
+
+    <g id="s-drivers">
+      <rect x="110" y="736" width="260" height="52" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" />
+      <text x="240" y="767" fill="#F8FAFC" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">drivers.csv</text>
+    </g>
+  </g>
+
+
+  <g id="col-scripts">
+    <rect x="540" y="100" width="520" height="740" rx="12" fill="#0B192C" stroke="#0088FF" stroke-width="2" />
+    <text x="800" y="135" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle">SCRIPTS PYTHON (Nettoyage &amp; Fusions)</text>
+
+    <g id="n-status">
+      <rect x="570" y="160" width="460" height="76" rx="8" fill="#0F172A" stroke="#0088FF" stroke-width="2" />
+      <text x="800" y="190" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">clean_status.ipynb</text>
+      <text x="800" y="216" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle">Strip, dédoublonnage &amp; typage</text>
+    </g>
+
+    <g id="n-circuits">
+      <rect x="570" y="256" width="460" height="84" rx="8" fill="#0F172A" stroke="#0088FF" stroke-width="2" />
+      <text x="800" y="288" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">clean_circuits.ipynb</text>
+      <text x="800" y="314" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle">Jointure (year, round) &amp; mapping pays</text>
+    </g>
+
+    <g id="n-laptimes">
+      <rect x="570" y="365" width="460" height="125" rx="8" fill="#0F172A" stroke="#0088FF" stroke-width="2.5" />
+      <text x="800" y="400" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle">clean_lap_times.ipynb</text>
+      <text x="800" y="428" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle">Jointures Ergast + F1DB + Results</text>
+      <text x="800" y="454" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle">Récupération lap_length &amp; statuts</text>
+    </g>
+
+    <g id="n-constructors">
+      <rect x="570" y="515" width="460" height="84" rx="8" fill="#0F172A" stroke="#0088FF" stroke-width="2" />
+      <text x="800" y="547" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">clean_constructors.ipynb</text>
+      <text x="800" y="573" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle">Normalisation refs &amp; mapping pays</text>
+    </g>
+
+    <g id="n-country">
+      <rect x="570" y="619" width="460" height="84" rx="8" fill="#0F172A" stroke="#0088FF" stroke-width="2" />
+      <text x="800" y="651" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">clean_country.ipynb</text>
+      <text x="800" y="677" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle">Codes ISO-2 &amp; faux nuls ("NA" gardé)</text>
+    </g>
+
+    <g id="n-drivers">
+      <rect x="570" y="723" width="460" height="84" rx="8" fill="#0F172A" stroke="#0088FF" stroke-width="2" />
+      <text x="800" y="755" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">clean_drivers.ipynb</text>
+      <text x="800" y="781" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle">Découpage &amp; mapping pays</text>
+    </g>
+  </g>
+
+
+  <g id="col-gold">
+    <rect x="1200" y="100" width="320" height="740" rx="12" fill="#1A2E05" fill-opacity="0.45" stroke="#D8F300" stroke-width="2" />
+    <text x="1360" y="135" fill="#D8F300" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle">03_GOLD (Tables prêtes — 9 CSV)</text>
+
+    <g id="g-status">
+      <rect x="1230" y="160" width="260" height="54" rx="8" fill="#1A2E05" stroke="#D8F300" stroke-width="2" />
+      <text x="1360" y="192" fill="#ECFCCB" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">status.csv (141)</text>
+    </g>
+
+    <g id="g-circuits">
+      <rect x="1230" y="234" width="260" height="54" rx="8" fill="#1A2E05" stroke="#D8F300" stroke-width="2" />
+      <text x="1360" y="266" fill="#ECFCCB" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">circuits.csv (78)</text>
+    </g>
+
+    <g id="g-gp">
+      <rect x="1230" y="340" width="260" height="56" rx="8" fill="#1A2E05" stroke="#D8F300" stroke-width="2" />
+      <text x="1360" y="373" fill="#ECFCCB" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">grand_prix.csv (589)</text>
+    </g>
+
+    <g id="g-laptimes">
+      <rect x="1230" y="416" width="260" height="58" rx="8" fill="#1A2E05" stroke="#D8F300" stroke-width="2.5" />
+      <text x="1360" y="450" fill="#D8F300" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">resultats_laps.csv (640 262)</text>
+    </g>
+
+    <g id="g-ecuries">
+      <rect x="1230" y="525" width="260" height="54" rx="8" fill="#1A2E05" stroke="#D8F300" stroke-width="2" />
+      <text x="1360" y="557" fill="#ECFCCB" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">ecuries.csv (214)</text>
+    </g>
+
+    <g id="g-pays">
+      <rect x="1230" y="610" width="260" height="54" rx="8" fill="#1A2E05" stroke="#D8F300" stroke-width="2" />
+      <text x="1360" y="642" fill="#ECFCCB" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">pays.csv (249)</text>
+    </g>
+
+    <g id="g-pilotes">
+      <rect x="1230" y="695" width="260" height="54" rx="8" fill="#1A2E05" stroke="#D8F300" stroke-width="2" />
+      <text x="1360" y="727" fill="#ECFCCB" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle">pilotes.csv (879)</text>
+    </g>
+
+    <g id="g-ref">
+      <rect x="1230" y="768" width="260" height="56" rx="8" fill="#1E293B" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5,4" />
+      <text x="1360" y="791" fill="#CBD5E1" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="middle">Référentiels statiques :</text>
+      <text x="1360" y="811" fill="#94A3B8" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle">saisons.csv (76) · reglementations.csv (5)</text>
+    </g>
+  </g>
+
+
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8" />
+    </marker>
+    <marker id="arrow-lime" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D8F300" />
+    </marker>
+  </defs>
+
+  <g id="arrows-silver-to-scripts" fill="none" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-blue)">
+    <path d="M 370 186 C 470 186, 470 198, 566 198" />
+    <path d="M 370 258 C 470 258, 470 280, 566 280" />
+    <path d="M 370 330 C 460 330, 460 298, 566 298" />
+    <path d="M 370 330 C 465 330, 465 390, 566 390" />
+    <path d="M 370 402 C 450 402, 450 316, 566 316" />
+    <path d="M 370 402 C 470 402, 470 415, 566 415" />
+    <path d="M 370 474 C 470 474, 470 440, 566 440" />
+    <path d="M 370 546 C 475 546, 475 465, 566 465" />
+    <path d="M 370 618 C 470 618, 470 545, 566 545" />
+    <path d="M 370 690 C 460 690, 460 570, 566 570" />
+    <path d="M 370 690 C 470 690, 470 661, 566 661" />
+    <path d="M 370 690 C 460 690, 460 750, 566 750" />
+    <path d="M 370 762 C 470 762, 470 778, 566 778" />
+  </g>
+
+  <g id="arrows-scripts-to-gold" fill="none" stroke="#D8F300" stroke-width="2.2" marker-end="url(#arrow-lime)">
+    <path d="M 1030 198 C 1130 198, 1130 187, 1226 187" />
+    <path d="M 1030 298 C 1130 298, 1130 261, 1226 261" />
+    <path d="M 1030 410 C 1130 410, 1130 368, 1226 368" />
+    <path d="M 1030 445 C 1130 445, 1130 445, 1226 445" />
+    <path d="M 1030 557 C 1130 557, 1130 552, 1226 552" />
+    <path d="M 1030 661 C 1130 661, 1130 637, 1226 637" />
+    <path d="M 1030 765 C 1130 765, 1130 722, 1226 722" />
+  </g>
+
+  <path d="M 1230 625 C 1100 625, 1150 325, 1034 325" fill="none" stroke="#D8F300" stroke-width="1.8" stroke-dasharray="6,5" marker-end="url(#arrow-lime)" />
+</svg>
