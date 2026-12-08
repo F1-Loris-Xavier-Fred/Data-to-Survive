@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+import re
 
 PILOTES_CSV_PATH = Path("data/03_gold/pilotes.csv")
 
@@ -27,6 +28,20 @@ def _charger_pilotes_local() -> pd.DataFrame:
     if PILOTES_CSV_PATH.exists():
         return pd.read_csv(PILOTES_CSV_PATH, encoding="utf-8")
     return pd.DataFrame()
+
+
+def _normaliser_couleur_hex(valeur: object) -> str | None:
+    """Valide et normalise un code couleur hexadécimal (#RGB ou #RRGGBB)."""
+    if valeur is None or pd.isna(valeur):
+        return None
+    texte = str(valeur).strip()
+    if not texte:
+        return None
+    if not texte.startswith("#"):
+        texte = f"#{texte}"
+    if re.fullmatch(r"#[0-9A-Fa-f]{3}|#[0-9A-Fa-f]{6}", texte):
+        return texte
+    return None
 
 
 def afficher(contexte: dict) -> None:
@@ -127,34 +142,53 @@ def afficher(contexte: dict) -> None:
     cols_par_ligne = 3
     for i in range(0, len(agg_ecuries), cols_par_ligne):
         cols = st.columns(cols_par_ligne)
-        for col, (_, row) in zip(cols, agg_ecuries.iloc[i : i + cols_par_ligne].iterrows()):
+        for idx_col, (col, (_, row)) in enumerate(
+            zip(cols, agg_ecuries.iloc[i : i + cols_par_ligne].iterrows())
+        ):
+            id_ecurie = int(row["id_ecurie"])
+            couleur_hex = row.get("code_couleur")
+
             with col:
                 with st.container(border=True):
-                    couleur = row.get("CODE_COULEUR")
-                    if pd.notna(couleur) and str(couleur).startswith("#"):
-                        couleur_safe = escape(str(couleur).strip())
+                    if couleur_hex:
+                        couleur_safe = escape(couleur_hex)
                         st.markdown(
-                            f"<svg class='ecurie-color-bar' xmlns='http://www.w3.org/2000/svg' "
-                            f"viewBox='0 0 100 6' preserveAspectRatio='none' aria-hidden='true'>"
-                            f"<rect width='100' height='6' fill='{couleur_safe}' /></svg>",
+                            f"<div style='border: 1px solid {couleur_safe}; border-radius: 0.5rem;'>"
+                            f"</div>",
                             unsafe_allow_html=True,
                         )
 
-                    url_logo = row.get("url_logo") if pd.notna(row.get("url_logo")) else row.get("url_img_ecurie")
+                    url_logo = (
+                        row.get("url_logo")
+                        if pd.notna(row.get("url_logo"))
+                        else row.get("url_img_ecurie")
+                    )
                     if pd.notna(url_logo) and str(url_logo).startswith("http"):
                         st.image(str(url_logo), width=120)
 
-                    nom = row.get("nom_ecurie") if pd.notna(row.get("nom_ecurie")) else f"Écurie #{row['id_ecurie']}"
+                    nom = (
+                        row.get("nom_ecurie")
+                        if pd.notna(row.get("nom_ecurie"))
+                        else f"Écurie #{id_ecurie}"
+                    )
                     st.markdown(f"### {nom}")
                     if pd.notna(row.get("id_pays")):
-                        st.caption(f"Nationalité : **{row['id_pays']}**")
+                        code_pays = escape(str(row["id_pays"]).strip().upper())
+                        st.markdown(
+                            f"<div style='display:flex; align-items:center; gap:6px; font-size:0.875rem; opacity:0.8; margin-bottom:10px'>"
+                            f"<span>Nationalité : <strong>{code_pays}</strong></span>"
+                            f"<img src='https://flagsapi.com/{code_pays}/flat/64.png' "
+                            f"alt='{code_pays}' width='20' style='vertical-align:middle; border-radius:2px;' />"
+                            f"</div>",
+                            unsafe_allow_html=True,
+                        )
 
                     m1, m2, m3 = st.columns(3)
                     m1.metric("Grands Prix", int(row["nb_gp"]))
                     m2.metric("Pilotes", int(row["nb_pilotes"]))
                     m3.metric("Tours", f"{int(row['nb_tours']):,}".replace(",", " "))
 
-                    liste_pilotes = pilotes_par_ecurie.get(int(row["id_ecurie"]), [])
+                    liste_pilotes = pilotes_par_ecurie.get(id_ecurie, [])
                     if liste_pilotes:
                         with st.expander(f"Pilotes ({len(liste_pilotes)})"):
                             st.markdown("".join(liste_pilotes), unsafe_allow_html=True)
