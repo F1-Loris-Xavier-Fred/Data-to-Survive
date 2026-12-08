@@ -130,7 +130,7 @@ def afficher(contexte: dict) -> None:
         for col, (_, row) in zip(cols, agg_ecuries.iloc[i : i + cols_par_ligne].iterrows()):
             with col:
                 with st.container(border=True):
-                    couleur = row.get("code_couleur")
+                    couleur = row.get("CODE_COULEUR")
                     if pd.notna(couleur) and str(couleur).startswith("#"):
                         couleur_safe = escape(str(couleur).strip())
                         st.markdown(
