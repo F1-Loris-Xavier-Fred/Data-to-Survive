@@ -160,17 +160,19 @@ def afficher(contexte: dict) -> None:
                     st.markdown(f"### {nom_affiche}")
 
                     if dans_ref_circuits:
-                        pays = (
+                        code_pays = (
                             row.get("id_pays")
                             if pd.notna(row.get("id_pays")) and str(row.get("id_pays")).strip()
                             else "—"
                         )
                         sous_titre = (
-                            f"{nom_off_val} · Pays : **{pays}**"
-                            if pd.notna(nom_off_val)
-                            else f"Pays : **{pays}**"
+                            f"<div style='display:flex; align-items:center; gap:6px; font-size:0.875rem; opacity:0.8; margin-bottom:10px'>"
+                            f"<span>{nom_off_val} · Pays : <strong>{code_pays}</strong></span>"
+                            f"<img src='https://flagsapi.com/{code_pays}/flat/64.png' "
+                            f"alt='{code_pays}' width='20' style='vertical-align:middle; border-radius:2px;' />"
+                            f"</div>"
                         )
-                        st.caption(sous_titre)
+                        st.markdown(sous_titre, unsafe_allow_html=True,)
                     else:
                         st.caption("Source : **grand_prix.csv**")
 
