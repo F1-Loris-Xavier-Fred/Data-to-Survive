@@ -16,11 +16,130 @@ MODES_CALCUL = {
     "Moyenne": "mean",
 }
 
+COULEUR_BLEU_GRAPH = "#0088FF"
 COULEUR_MEILLEUR = "#22C55E"
 COULEUR_MOINS_BON = "#EF4444"
 
+ORDRE_ERES = [
+    "Ancienne ère (<1997)",
+    "V10 (1997–2005)",
+    "V8 (2006–2013)",
+    "V6 Hybride (2014–2016)",
+    "Aéro large (2017–2021)",
+    "Effet de sol (2022–2025)",
+    "Nouvelle ère (>2025)",
+]
+
+ERES_SANS_FOND_BLEU = {
+    "Ancienne ère (<1997)",
+    "Nouvelle ère (>2025)",
+}
+
+COLS_VITESSE = [
+    "Meilleure vitesse (km/h)",
+    "Vitesse médiane (km/h)",
+    "Vitesse moyenne (km/h)",
+]
+
+COLS_CHRONO = [
+    "Meilleur chrono (s)",
+    "Chrono médian (s)",
+    "Chrono moyen (s)",
+]
+
+
+def _calculer_kpi(serie: pd.Series, mode: str, meilleur_est_max: bool) -> float | None:
+    """Calcule l'indicateur global (meilleur, médiane ou moyenne) sur les tours filtrés."""
+    valeurs = pd.to_numeric(serie, errors="coerce").dropna()
+    if valeurs.empty:
+        return None
+    if mode == "best":
+        return float(valeurs.max() if meilleur_est_max else valeurs.min())
+    if mode == "median":
+        return float(valeurs.median())
+    return float(valeurs.mean())
+
+
+def _construire_tableau_eres(df_m: pd.DataFrame) -> pd.DataFrame:
+    """Agrège vitesse et chronos uniquement sur les ères réglementaires présentes."""
+    df_tmp = df_m.dropna(subset=["id_saison"]).copy()
+    if df_tmp.empty:
+        return pd.DataFrame()
+    df_tmp["vitesse_kmh"] = pd.to_numeric(df_tmp["vitesse_kmh"], errors="coerce")
+    df_tmp["lap_sec"] = pd.to_numeric(df_tmp["lap_sec"], errors="coerce")
+    df_tmp["Réglementation"] = df_tmp["id_saison"].astype(int).map(_ere_reglementaire)
+
+    tableau = df_tmp.groupby("Réglementation", as_index=False).agg(
+        **{
+            "Meilleure vitesse (km/h)": ("vitesse_kmh", "max"),
+            "Vitesse médiane (km/h)": ("vitesse_kmh", "median"),
+            "Vitesse moyenne (km/h)": ("vitesse_kmh", "mean"),
+            "Meilleur chrono (s)": ("lap_sec", "min"),
+            "Chrono médian (s)": ("lap_sec", "median"),
+            "Chrono moyen (s)": ("lap_sec", "mean"),
+        }
+    )
+
+    # Garde uniquement les lignes ayant au moins une valeur exploitable
+    cols_valeurs = COLS_VITESSE + COLS_CHRONO
+    tableau = tableau.dropna(subset=cols_valeurs, how="all")
+    if tableau.empty:
+        return pd.DataFrame()
+
+    ordre = {nom: idx for idx, nom in enumerate(ORDRE_ERES)}
+    tableau["_ordre"] = tableau["Réglementation"].map(lambda x: ordre.get(x, 99))
+    tableau = tableau.sort_values("_ordre").drop(columns=["_ordre"]).reset_index(drop=True)
+
+    for col in COLS_VITESSE:
+        tableau[col] = tableau[col].round(2)
+    for col in COLS_CHRONO:
+        tableau[col] = tableau[col].round(3)
+    return tableau
+
+
+def _styliser_tableau_eres(tableau: pd.DataFrame):
+    """Applique fond bleu par défaut (sauf ères <1997 et >2025) et vert/rouge sur meilleur/moins bon."""
+    format_dict = {col: "{:.2f}" for col in COLS_VITESSE}
+    format_dict.update({col: "{:.3f}" for col in COLS_CHRONO})
+
+    def _appliquer_styles(df: pd.DataFrame) -> pd.DataFrame:
+        styles = pd.DataFrame("", index=df.index, columns=df.columns)
+        style_bleu = f"background-color: {COULEUR_BLEU_GRAPH}; color: #FFFFFF; font-weight: 600;"
+        style_vert = f"background-color: {COULEUR_MEILLEUR}; color: #0F172A; font-weight: 700;"
+        style_rouge = f"background-color: {COULEUR_MOINS_BON}; color: #FFFFFF; font-weight: 700;"
+        style_neutre = "color: #94A3B8;"
+
+        masque_exclues = df["Réglementation"].isin(ERES_SANS_FOND_BLEU)
+
+        for idx, est_exclue in masque_exclues.items():
+            styles.loc[idx, :] = style_neutre if est_exclue else style_bleu
+
+        colonnes_metriques = [(c, True) for c in COLS_VITESSE] + [(c, False) for c in COLS_CHRONO]
+        for col, meilleur_est_max in colonnes_metriques:
+            valeurs_valides = pd.to_numeric(df.loc[~masque_exclues, col], errors="coerce").dropna()
+            if len(valeurs_valides) <= 1:
+                continue
+
+            val_meilleure = valeurs_valides.max() if meilleur_est_max else valeurs_valides.min()
+            val_moins_bonne = valeurs_valides.min() if meilleur_est_max else valeurs_valides.max()
+            if val_meilleure == val_moins_bonne:
+                continue
+
+            for idx in valeurs_valides.index:
+                val = df.loc[idx, col]
+                if val == val_meilleure:
+                    styles.loc[idx, col] = style_vert
+                elif val == val_moins_bonne:
+                    styles.loc[idx, col] = style_rouge
+
+        return styles
+
+    return tableau.style.format(format_dict, na_rep="—").apply(_appliquer_styles, axis=None)
+
 
 def _ere_reglementaire(annee: int) -> str:
+    if annee < 1997:
+        return "Ancienne ère (<1997)"
     if annee <= 2005:
         return "V10 (1997–2005)"
     if annee <= 2013:
@@ -31,7 +150,7 @@ def _ere_reglementaire(annee: int) -> str:
         return "Aéro large (2017–2021)"
     if annee <= 2025:
         return "Effet de sol (2022–2025)"
-    return "Nouvelle ère (2026+)"
+    return "Nouvelle ère (>2025)"
 
 
 def _lap_time_vers_secondes(serie: pd.Series) -> pd.Series:
@@ -147,18 +266,24 @@ def afficher(contexte: dict) -> None:
         titre_graph_chrono = "Meilleur chrono au tour (s)"
         label_record_vit = "Record vitesse max"
         label_record_chr = "Record meilleur tour"
+        kpi_label_vit = "Meilleure vitesse (périmètre)"
+        kpi_label_chr = "Meilleur chrono (périmètre)"
     elif mode == "median":
         desc_mode = f"chronos et vitesses médians (rythme de course{info_tours})"
         titre_graph_vitesse = "Vitesse médiane (km/h)"
         titre_graph_chrono = "Temps médian au tour (s)"
         label_record_vit = "Record vitesse médiane"
         label_record_chr = "Meilleur chrono médian"
+        kpi_label_vit = "Vitesse médiane (périmètre)"
+        kpi_label_chr = "Chrono médian (périmètre)"
     else:
         desc_mode = f"chronos et vitesses moyens (ensemble des tours{info_tours})"
         titre_graph_vitesse = "Vitesse moyenne (km/h)"
         titre_graph_chrono = "Temps moyen au tour (s)"
         label_record_vit = "Record vitesse moyenne"
         label_record_chr = "Meilleur chrono moyen"
+        kpi_label_vit = "Vitesse moyenne (périmètre)"
+        kpi_label_chr = "Chrono moyen (périmètre)"
 
     if ere and plage_txt not in ere:
         st.markdown(f"Analyse des {desc_mode} sur **{ere}** ({plage_txt}).")
@@ -259,11 +384,20 @@ def afficher(contexte: dict) -> None:
         if df_v.empty:
             st.info("Vitesse indisponible (longueur de tour manquante).")
         else:
+            kpi_vit = _calculer_kpi(df_m["vitesse_kmh"], mode, meilleur_est_max=True)
+            nb_tours_vit = int(pd.to_numeric(df_m["vitesse_kmh"], errors="coerce").dropna().shape[0])
             record_vit = df_v.loc[df_v["vitesse_val"].idxmax()]
-            st.markdown(
-                f"**{label_record_vit} :** **{record_vit['vitesse_val']:.2f} km/h** "
-                f"— **{record_vit['ere']}** | **{int(record_vit['id_saison'])}** | **{record_vit['circuit_label']}**"
-            )
+            k_vit, k_rec_vit = st.columns([1, 2])
+            if kpi_vit is not None:
+                k_vit.metric(kpi_label_vit, f"{kpi_vit:.2f} km/h")
+            with k_rec_vit:
+                st.markdown(
+                    f"**{label_record_vit} :** **{record_vit['vitesse_val']:.2f} km/h** "
+                    f"— **{record_vit['ere']}** | **{int(record_vit['id_saison'])}** | **{record_vit['circuit_label']}**"
+                )
+                st.caption(
+                    f"Calculé sur {nb_tours_vit:,} tours valides · {plage_txt}".replace(",", " ")
+                )
             for i in range(0, len(circuits_liste), 2):
                 cols = st.columns(2)
                 for col, circuit in zip(cols, circuits_liste[i : i + 2]):
@@ -276,7 +410,7 @@ def afficher(contexte: dict) -> None:
                             df_c_sub,
                             col_y="vitesse_val",
                             titre_y=titre_graph_vitesse,
-                            couleur_barre="#0088FF",
+                            couleur_barre=COULEUR_BLEU_GRAPH,
                             meilleur_est_max=True,
                             unite="km/h",
                             decimales=2,
@@ -297,11 +431,20 @@ def afficher(contexte: dict) -> None:
         if df_c.empty:
             st.info("Temps au tour indisponible.")
         else:
+            kpi_chr = _calculer_kpi(df_m["lap_sec"], mode, meilleur_est_max=False)
+            nb_tours_chr = int(pd.to_numeric(df_m["lap_sec"], errors="coerce").dropna().shape[0])
             record_chr = df_c.loc[df_c["temps_val"].idxmin()]
-            st.markdown(
-                f"**{label_record_chr} :** **{record_chr['temps_val']:.3f} s** "
-                f"— **{record_chr['ere']}** | **{int(record_chr['id_saison'])}** | **{record_chr['circuit_label']}**"
-            )
+            k_chr, k_rec_chr = st.columns([1, 2])
+            if kpi_chr is not None:
+                k_chr.metric(kpi_label_chr, f"{kpi_chr:.3f} s")
+            with k_rec_chr:
+                st.markdown(
+                    f"**{label_record_chr} :** **{record_chr['temps_val']:.3f} s** "
+                    f"— **{record_chr['ere']}** | **{int(record_chr['id_saison'])}** | **{record_chr['circuit_label']}**"
+                )
+                st.caption(
+                    f"Calculé sur {nb_tours_chr:,} tours valides · {plage_txt}".replace(",", " ")
+                )
             for i in range(0, len(circuits_liste), 2):
                 cols = st.columns(2)
                 for col, circuit in zip(cols, circuits_liste[i : i + 2]):
@@ -329,3 +472,12 @@ def afficher(contexte: dict) -> None:
                     width='stretch',
                     hide_index=True,
                 )
+
+    tableau_eres = _construire_tableau_eres(df_m)
+    if not tableau_eres.empty:
+        with st.expander("Synthèse par réglementation (Vitesse & Chronos)"):
+            st.dataframe(
+                _styliser_tableau_eres(tableau_eres),
+                width='stretch',
+                hide_index=True,
+            )
