@@ -47,6 +47,15 @@ COLS_CHRONO = [
     "Chrono moyen (s)",
 ]
 
+COLS_DISPERSION = [
+    "IQR chrono (s)",
+]
+
+COLS_ECART_TYPE = [
+    "Écart type vitesse (km/h)",
+    "Écart type chrono (s)",
+]
+
 
 def _calculer_kpi(serie: pd.Series, mode: str, meilleur_est_max: bool) -> float | None:
     """Calcule l'indicateur global (meilleur, médiane ou moyenne) sur les tours filtrés."""
@@ -60,8 +69,24 @@ def _calculer_kpi(serie: pd.Series, mode: str, meilleur_est_max: bool) -> float 
     return float(valeurs.mean())
 
 
+def _iqr(serie: pd.Series) -> float:
+    """Calcule l'écart interquartile (Q75 - Q25) sur une série numérique."""
+    valeurs = pd.to_numeric(serie, errors="coerce").dropna()
+    if valeurs.empty:
+        return float("nan")
+    return float(valeurs.quantile(0.75) - valeurs.quantile(0.25))
+
+
+def _std_sample(serie: pd.Series) -> float:
+    """Calcule l'écart type empirique (ddof=1) sur une série numérique."""
+    valeurs = pd.to_numeric(serie, errors="coerce").dropna()
+    if len(valeurs) < 2:
+        return float("nan")
+    return float(valeurs.std(ddof=1))
+
+
 def _construire_tableau_eres(df_m: pd.DataFrame) -> pd.DataFrame:
-    """Agrège vitesse et chronos uniquement sur les ères réglementaires présentes."""
+    """Agrège vitesse, chronos, effectif et dispersion (IQR & écart type) par ère."""
     df_tmp = df_m.dropna(subset=["id_saison"]).copy()
     if df_tmp.empty:
         return pd.DataFrame()
@@ -71,16 +96,19 @@ def _construire_tableau_eres(df_m: pd.DataFrame) -> pd.DataFrame:
 
     tableau = df_tmp.groupby("Réglementation", as_index=False).agg(
         **{
+            "Tours": ("id_lap", "count"),
             "Meilleure vitesse (km/h)": ("vitesse_kmh", "max"),
             "Vitesse médiane (km/h)": ("vitesse_kmh", "median"),
             "Vitesse moyenne (km/h)": ("vitesse_kmh", "mean"),
+            "Écart type vitesse (km/h)": ("vitesse_kmh", _std_sample),
             "Meilleur chrono (s)": ("lap_sec", "min"),
             "Chrono médian (s)": ("lap_sec", "median"),
             "Chrono moyen (s)": ("lap_sec", "mean"),
+            "Écart type chrono (s)": ("lap_sec", _std_sample),
+            "IQR chrono (s)": ("lap_sec", _iqr),
         }
     )
 
-    # Garde uniquement les lignes ayant au moins une valeur exploitable
     cols_valeurs = COLS_VITESSE + COLS_CHRONO
     tableau = tableau.dropna(subset=cols_valeurs, how="all")
     if tableau.empty:
@@ -90,17 +118,20 @@ def _construire_tableau_eres(df_m: pd.DataFrame) -> pd.DataFrame:
     tableau["_ordre"] = tableau["Réglementation"].map(lambda x: ordre.get(x, 99))
     tableau = tableau.sort_values("_ordre").drop(columns=["_ordre"]).reset_index(drop=True)
 
-    for col in COLS_VITESSE:
+    for col in COLS_VITESSE + ["Écart type vitesse (km/h)"]:
         tableau[col] = tableau[col].round(2)
-    for col in COLS_CHRONO:
+    for col in COLS_CHRONO + COLS_DISPERSION + ["Écart type chrono (s)"]:
         tableau[col] = tableau[col].round(3)
     return tableau
 
 
 def _styliser_tableau_eres(tableau: pd.DataFrame):
     """Applique fond bleu par défaut (sauf ères <1997 et >2025) et vert/rouge sur meilleur/moins bon."""
-    format_dict = {col: "{:.2f}" for col in COLS_VITESSE}
-    format_dict.update({col: "{:.3f}" for col in COLS_CHRONO})
+    format_dict = {
+        "Tours": "{:,}",
+        **{col: "{:.2f}" for col in COLS_VITESSE + ["Écart type vitesse (km/h)"]},
+        **{col: "{:.3f}" for col in COLS_CHRONO + COLS_DISPERSION + ["Écart type chrono (s)"]},
+    }
 
     def _appliquer_styles(df: pd.DataFrame) -> pd.DataFrame:
         styles = pd.DataFrame("", index=df.index, columns=df.columns)
@@ -114,8 +145,13 @@ def _styliser_tableau_eres(tableau: pd.DataFrame):
         for idx, est_exclue in masque_exclues.items():
             styles.loc[idx, :] = style_neutre if est_exclue else style_bleu
 
-        colonnes_metriques = [(c, True) for c in COLS_VITESSE] + [(c, False) for c in COLS_CHRONO]
+        colonnes_metriques = (
+            [(c, True) for c in COLS_VITESSE]
+            + [(c, False) for c in COLS_CHRONO + COLS_DISPERSION + COLS_ECART_TYPE]
+        )
         for col, meilleur_est_max in colonnes_metriques:
+            if col not in df.columns:
+                continue
             valeurs_valides = pd.to_numeric(df.loc[~masque_exclues, col], errors="coerce").dropna()
             if len(valeurs_valides) <= 1:
                 continue
@@ -355,6 +391,28 @@ def afficher(contexte: dict) -> None:
 
     df_m["circuit_label"] = df_m["id_circuit"].apply(_resoudre_nom)
 
+    tableau_eres = _construire_tableau_eres(df_m)
+    if not tableau_eres.empty:
+        with st.expander("Benchmark par ère réglementaire (Vitesse & Chronos)", expanded=True):
+            st.dataframe(
+                            _styliser_tableau_eres(tableau_eres),
+                            width='stretch',
+                            hide_index=True,
+                        )
+            with st.expander("Glossaire du Benchmark", expanded=False):
+                st.caption("🟦 Réglementation : période réglementaire correspondant aux saisons du périmètre")
+                st.caption("🟦 Tours : nombre total de tours valides analysés sur l'ère (tous pilotes et circuits confondus)")
+                st.caption("🟦 Meilleure vitesse (km/h) : vitesse moyenne max sur un tour (tous pilotes et circuits de l'ère)")
+                st.caption("🟦 Vitesse médiane (km/h) : valeur centrale des vitesses moyennes au tour de l'ère (50 % au-dessus, 50 % en dessous)")
+                st.caption("🟦 Vitesse moyenne (km/h) : moyenne des vitesses au tour sur l'ensemble des tours de l'ère")
+                st.caption("🟦 Écart type vitesse (km/h) : dispersion moyenne des vitesses autour de la moyenne de l'ère (sensible aux extrêmes)")
+                st.caption("🟦 Meilleur chrono (s) : temps au tour le plus rapide enregistré sur l'ère (tous pilotes et circuits de l'ère)")
+                st.caption("🟦 Chrono médian (s) : valeur centrale des temps au tour de l'ère (50 % plus rapides, 50 % plus lents)")
+                st.caption("🟦 Chrono moyen (s) : moyenne des temps au tour sur l'ensemble des tours de l'ère")
+                st.caption("🟦 Écart type chrono (s) : dispersion des temps autour de la moyenne de l'ère (sensible aux tours atypiques)")
+                st.caption("🟦 IQR chrono (s) : écart interquartile (Q75 − Q25) sur les 50 % de tours centraux, hors extrêmes")
+            
+
     agg_vit = "max" if mode == "best" else mode
     agg_chr = "min" if mode == "best" else mode
 
@@ -472,12 +530,3 @@ def afficher(contexte: dict) -> None:
                     width='stretch',
                     hide_index=True,
                 )
-
-    tableau_eres = _construire_tableau_eres(df_m)
-    if not tableau_eres.empty:
-        with st.expander("Synthèse par réglementation (Vitesse & Chronos)"):
-            st.dataframe(
-                _styliser_tableau_eres(tableau_eres),
-                width='stretch',
-                hide_index=True,
-            )
