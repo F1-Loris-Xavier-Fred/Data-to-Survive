@@ -1,107 +1,137 @@
-# Dictionnaire CSV Gold
-Dictionnaires des CSV filtrés et nettoyés de la couche `data/03_gold/` (`F1_Data`) générés par les notebooks `scripts/clean_*.ipynb`.
+# Dictionnaire des fichiers Gold
 
----
+Schéma des fichiers réellement présents dans `data/03_gold/`. Les types SQL sont ceux déclarés dans `sql/snowflake_init.sql`; ils ne signifient pas nécessairement que chaque CSV est validé par ces contraintes avant chargement.
 
-## CSV : countries.csv
+Les exports reflètent l'historique fourni par les sources. `grand_prix.csv` couvre 1996–2026 et `resultats_laps.csv` contient les statuts disponibles, sans filtre de période, de circuit ou de statut. Ces filtres sont appliqués dans `app.py`.
 
-Script : `clean_country.ipynb`  
-Data silver : `countries.csv`  
-Data gold : `pays.csv`  
+## `pays.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
-| :--- | :--- | :--- | :--- |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (`pays_code` via `traces_drapeaux_circuits.csv`) |
-| `nom_pays` | `VARCHAR(255)` | `NOT NULL` | Nom du pays en anglais |
+- **Produit par :** `scripts/clean_country.ipynb`
+- **Sources :** `data/02_silver/countries.csv`
+- **Colonnes :**
 
----
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_pays` | `VARCHAR(2)` | Code pays ISO alpha-2, clé primaire |
+| `nom_pays` | `VARCHAR(255)` | Nom anglais du pays |
 
-## CSV : circuits.csv (export intermédiaire `circuits_test.csv`)
+## `circuits.csv`
 
-Script : `clean_circuits.ipynb`  
-Data silver : `circuits.csv` | `traces_drapeaux_circuits.csv`  
-Data gold : `circuits_test.csv` -> `circuits.csv`  
+- **Produit par :** `scripts/clean_circuits.ipynb`
+- **Sources :** `circuits.csv`, `races.csv`, `f1db-races.csv` dans Silver et `data/03_gold/pays.csv`
+- **Périmètre :** référentiel complet des 78 circuits, pas seulement les cinq circuits mis en avant.
+- **Colonnes :**
 
-| Colonne | Type | Contraintes | Source / Description |
-| :--- | :--- | :--- | :--- |
-| `id_circuit` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du circuit (`circuitId`) |
-| `ref_circuit` | `VARCHAR(255)` | `UNIQUE, NOT NULL` | Slug / nom normalisé du circuit (`circuitRef`, ex. `spa`, `monza`) |
-| `nom_circuit` | `VARCHAR(255)` | `NOT NULL` | Nom officiel du circuit (`name`) |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (`pays_code` via `traces_drapeaux_circuits.csv`) |
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_circuit` | `INT` | Identifiant du circuit, clé primaire |
+| `ref_circuit` | `VARCHAR(255)` | Référence/slug F1DB, unique |
+| `nom_circuit` | `VARCHAR(255)` | Nom du circuit |
+| `id_pays` | `VARCHAR(2)` | Code pays ISO alpha-2, clé étrangère vers `pays.id_pays` |
 
----
+Le fichier final ne contient pas de nom officiel distinct, d'URL de tracé ou d'URL de drapeau.
 
-## CSV : ecuries.csv
+## `ecuries.csv`
 
-Script : `clean_constructors.ipynb` (version 1 : chronologie / version 2 : référentiel complet + pays)  
-Data silver : `constructors.csv` | `f1db-constructors-chronology.csv` | `countries.csv`  
-Data gold : `ecuries.csv`  
+- **Produit par :** `scripts/clean_constructors.ipynb`
+- **Sources :** `constructors.csv`, `countries.csv` et `Code_Couleur.csv` dans Silver.
+- **Périmètre :** référentiel des 214 constructeurs, sans filtre de chronologie.
+- **Colonnes :**
 
-| Colonne | Type | Contraintes | Source / Description |
-| :--- | :--- | :--- | :--- |
-| `id_ecurie` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant de l'écurie (`constructorId`) |
-| `ref_ecurie` | `VARCHAR(255)` | `NOT NULL` | Clé normalisée du constructeur (`constructorRef` sans `_`, `-` ni espaces) |
-| `nom_ecurie` | `VARCHAR(255)` | `NOT NULL` | Nom officiel de l'écurie (`name`) |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 via `countries.csv` (`alpha_2_code`) |
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_ecurie` | `INT` | Identifiant constructeur, clé primaire |
+| `ref_ecurie` | `VARCHAR(255)` | Référence normalisée du constructeur, unique |
+| `nom_ecurie` | `VARCHAR(255)` | Nom du constructeur |
+| `id_pays` | `VARCHAR(2)` | Code pays ISO alpha-2, clé étrangère vers `pays.id_pays` |
+| `code_couleur` | `VARCHAR(9)` | Couleur hexadécimale ; les couleurs absentes sont remplacées par `#FFFFFF00` |
 
----
+## `pilotes.csv`
 
-## CSV : pilotes.csv
+- **Produit par :** `scripts/clean_drivers.ipynb`
+- **Sources :** `drivers.csv` et `countries.csv` dans Silver.
+- **Périmètre :** référentiel de 879 pilotes après exclusion des nationalités nulles.
+- **Colonnes :**
 
-Script : `clean_drivers.ipynb`  
-Data silver : `drivers.csv` | `countries.csv`  
-Data gold : `pilotes.csv`  
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_pilote` | `INT` | Identifiant pilote, clé primaire |
+| `prenom_pilote` | `VARCHAR(255)` | Prénom |
+| `nom_pilote` | `VARCHAR(255)` | Nom de famille |
+| `nationality` | `VARCHAR(255)` | Nationalité source normalisée |
+| `id_pays` | `VARCHAR(2)` | Code pays ISO alpha-2, clé étrangère vers `pays.id_pays` |
 
-| Colonne | Type | Contraintes | Source / Description |
-| :--- | :--- | :--- | :--- |
-| `id_pilote` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du pilote (`driverId`) |
-| `nom_pilote` | `VARCHAR(255)` | `NOT NULL` | Nom de famille (`surname`) |
-| `prenom_pilote` | `VARCHAR(255)` | `NOT NULL` | Prénom (`forename`) |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 via `countries.csv` (`alpha_2_code`) |
+## `reglementations.csv`
 
----
+- **Source :** référentiel statique Gold, sans notebook de nettoyage dédié.
+- **Périmètre :** cinq ères réglementaires de 1997 à 2025. L'année 2026 n'est pas intégrée à l'ère Effet de sol.
+- **Colonnes :**
 
-## CSV : grand_prix.csv
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_reglementation` | `INT` | Identifiant de l'ère, clé primaire |
+| `nom_ere` | `VARCHAR(255)` | Nom de l'ère |
+| `caracteristiques` | `VARCHAR(255)` | Description synthétique |
+| `annee_deb_regle` | `INT` | Première année de l'ère |
+| `annee_fin_regle` | `INT` | Dernière année de l'ère |
 
-Script : `clean_lap_times.ipynb`  
-Data silver : `lap_times.csv` | `races.csv` | `f1db-races.csv` | `results.csv`  
-Data gold : `grand_prix.csv`  
+## `saisons.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
-| :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant historique du Grand Prix (`id` issu de `f1db-races.csv`, joint sur `year` + `round`) |
-| `id_saison` | `INT` | `NOT NULL, FK -> saisons.id_saison` | Saison (`year`) |
-| `id_circuit` | `INT` | `NOT NULL, FK -> circuits.id_circuit` | Identifiant du circuit (`circuitId` issu de `races.csv`) |
-| `nom_grand_prix` | `VARCHAR(255)` | `NOT NULL` | Nom du Grand Prix (`name`) |
-| `date_grand_prix` | `DATE` | `NOT NULL` | Date du Grand Prix (`date`) |
+- **Source :** référentiel statique Gold.
+- **Colonnes :**
 
----
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_saison` | `INT` | Identifiant de ligne de saison, clé primaire (valeurs actuelles : 1 à 76) |
+| `id_reglementation` | `INT` | Identifiant d'ère, nullable dans le schéma, clé étrangère vers `reglementations.id_reglementation` ; 47 valeurs sont vides dans l'export actuel |
 
-## CSV : status.csv
+**Incohérence à connaître :** dans `grand_prix.csv`, `id_saison` est l'année (1996 à 2026), pas l'identifiant 1 à 76 utilisé ici. La relation déclarée depuis `grand_prix.id_saison` vers `saisons.id_saison` ne relie donc pas les lignes actuelles. L'application n'utilise pas `saisons.csv` ; ce lien doit être harmonisé dans les données/modèle avant de s'appuyer dessus.
 
-Script : `clean_status.ipynb`  
-Data silver : `status.csv`  
-Data gold : `status.csv`  
+## `grand_prix.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
-| :--- | :--- | :--- | :--- |
-| `id_statu` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du statu (`statusId`) |
-| `libelle_statu` | `VARCHAR(255)` | `NOT NULL` | Libellé du statu (`status`) |
+- **Produit par :** `scripts/clean_lap_times.ipynb`
+- **Sources :** `lap_times.csv`, `races.csv` et `f1db-races.csv` dans Silver.
+- **Périmètre :** 589 éditions de Grands Prix présentes dans les tours, couvrant 1996–2026.
+- **Colonnes :**
 
----
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_grand_prix` | `INT` | Identifiant F1DB du Grand Prix, clé primaire |
+| `id_saison` | `INT` | Année civile de la saison (1996–2026 dans l'export actuel) |
+| `id_circuit` | `INT` | Identifiant du circuit, clé étrangère vers `circuits.id_circuit` |
+| `nom_grand_prix` | `VARCHAR(255)` | Nom du Grand Prix |
+| `date_grand_prix` | `DATE` | Date du Grand Prix |
 
-## CSV : resultats_laps.csv
+## `status.csv`
 
-Script : `clean_lap_times.ipynb`  
-Data silver : `lap_times.csv` | `races.csv` | `f1db-races.csv` | `results.csv`  
-Data gold : `resultats_laps.csv`  
+- **Produit par :** `scripts/clean_status.ipynb`
+- **Source :** `status.csv` dans Silver.
+- **Colonnes :**
 
-| Colonne | Type | Contraintes | Source / Description |
-| :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `INT` | `PK (1/3), NOT NULL, FK -> grand_prix.id_grand_prix` | Grand Prix (`id` issu de `f1db-races.csv`) |
-| `id_pilote` | `INT` | `PK (2/3), NOT NULL, FK -> pilotes.id_pilote` | Pilote (`driverId`) |
-| `id_lap` | `INT` | `PK (3/3), NOT NULL` | Numéro de tour (`lap`) |
-| `id_ecurie` | `INT` | `NOT NULL, FK -> ecuries.id_ecurie` | Écurie (`constructorId` via `results.csv`) |
-| `id_statu` | `INT` | `NOT NULL, FK -> status.id_statu` | Statu de fin de course (`statusId`, filtré sur `1` et `11..19`) |
-| `lap_time` | `TIME` | `NULL` | Temps du tour (`time`) |
-| `lap_length` | `FLOAT` | `NULL` | Longueur du tour en km (`courseLength` via `f1db-races.csv`) |
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_statu` | `INT` | Identifiant de statut, clé primaire |
+| `libelle_statu` | `VARCHAR(255)` | Libellé du statut |
+
+## `resultats_laps.csv`
+
+- **Produit par :** `scripts/clean_lap_times.ipynb`
+- **Sources :** `lap_times.csv`, `races.csv`, `f1db-races.csv` et `results.csv` dans Silver.
+- **Grain :** une ligne par Grand Prix, pilote et tour. L'export actuel contient 640 262 lignes.
+- **Colonnes :**
+
+| Colonne | Type SQL | Description |
+| :--- | :--- | :--- |
+| `id_grand_prix` | `INT` | Identifiant F1DB du Grand Prix, partie 1 de la clé primaire composite et clé étrangère vers `grand_prix.id_grand_prix` |
+| `id_pilote` | `INT` | Identifiant pilote, partie 2 de la clé primaire composite et clé étrangère vers `pilotes.id_pilote` |
+| `id_lap` | `INT` | Numéro du tour, partie 3 de la clé primaire composite |
+| `id_ecurie` | `INT` | Identifiant constructeur, clé étrangère vers `ecuries.id_ecurie` |
+| `id_statu` | `INT` | Statut du pilote pour le Grand Prix, clé étrangère vers `status.id_statu` |
+| `lap_time` | `TIME` | Temps au tour ; le CSV contient le temps en minutes/secondes et le chargeur le convertit au format accepté par Snowflake |
+| `lap_length` | `FLOAT` | Longueur du circuit en kilomètres, issue de F1DB |
+
+La clé primaire composite déclarée est `(id_grand_prix, id_pilote, id_lap)`. Des temps ou longueurs manquants peuvent être ignorés dans les calculs concernés.
+
+## Table `USERS`
+
+Il n'existe pas de `users.csv` dans Gold. La table `DTOS.GOLD.USERS` est créée par `sql/snowflake_init.sql`, puis les comptes sont gérés séparément dans Snowflake. `MDP_USER` contient un hash bcrypt vérifié par l'application, jamais un mot de passe en clair.

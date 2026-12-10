@@ -1,185 +1,80 @@
-# Fusion, nettoyage et utilisation des données (`02_silver` → `03_gold` → Streamlit)
+# Fusion, nettoyage et utilisation des données
 
-Ce document synthétise :
-1. Les transformations et fusions effectuées par les scripts de nettoyage entre `data/02_silver/` et `data/03_gold/`, ainsi que le schéma et le typage de chaque CSV Gold.
-2. L'utilisation réelle de ces CSV dans l'application Streamlit (`app.py` et `onglets/`).
+Ce document décrit le pipeline réellement présent dans le dépôt, des fichiers Silver aux tables Gold, puis de Snowflake à Streamlit. Les nombres de lignes indiqués correspondent aux CSV présents lors de la dernière vérification et peuvent varier avec une nouvelle extraction des sources.
 
----
+## 1. Périmètre des données
 
-## 1. Correspondances `02_silver/` → `03_gold/` et typage des colonnes
+- **Historique chargé :** 1996–2026.
+- **Ères réglementaires analysées :** V10 (1997–2005), V8 (2006–2013), V6 hybride (2014–2016), Aéro large (2017–2021) et Effet de sol (2022–2025).
+- **Hors de ces ères :** 1996 est classée comme ancienne ère ; 2026 est classée comme nouvelle ère (>2025). La saison 2026 reste consultable, mais n'est pas assimilée à l'ère Effet de sol.
+- **Circuits :** le Gold contient les 78 circuits du référentiel ; l'application présélectionne Monza, Monaco, Spa-Francorchamps, Silverstone et Suzuka, tout en permettant de consulter tous les circuits ou une sélection personnalisée.
+- **Statuts :** le fichier Gold n'est pas filtré sur les arrivées. Le filtre de l'application est dynamique.
 
-> Aucune colonne de type `bool` n'est présente dans `data/03_gold/` (les deux booléens de `02_silver/f1db-races.csv` ne sont pas conservés).
+## 2. Transformations Silver vers Gold
 
-### 1.1 `countries.csv` → `pays.csv` (249 lignes)
+### Pays — `countries.csv` vers `pays.csv`
 
-- **Script** : `scripts/clean_country.ipynb`
-- **Source Silver** : `data/02_silver/countries.csv`
-- **Cible Gold** : `data/03_gold/pays.csv`
-- **Modifications** :
-  - Sélection de `alpha_2_code` et `en_short_name`.
-  - Gestion des faux nuls sans exclure `"NA"` (Namibie).
-  - Renommage `alpha_2_code -> id_pays` et `en_short_name -> nom_pays`.
-  - Suppression des lignes sans `nom_pays`, nettoyage par `rstrip()`, tri croissant sur `id_pays` et dédoublonnage.
+Le notebook `clean_country.ipynb` sélectionne le code ISO alpha-2 et le nom anglais, nettoie les noms, trie et dédoublonne. Il conserve `NA` comme code pays valide pour la Namibie. Le fichier contient 249 lignes dans l'export actuel.
 
-| Colonne Gold | Type logique | Type SQL (`sql/snowflake_init.sql`) | Nullable |
-| :--- | :--- | :--- | :--- |
-| `id_pays` | `text` (code ISO-2) | `VARCHAR(2)` (PK) | Non |
-| `nom_pays` | `text` | `VARCHAR(255)` | Non |
+### Circuits — `circuits.csv` vers `circuits.csv`
 
----
+Le notebook `clean_circuits.ipynb` s'appuie sur les circuits, les courses et `f1db-races.csv`. Il relie les courses par `(year, round)`, attribue à chaque circuit une référence F1DB, puis convertit le pays en code ISO. La table finale compte 78 lignes et contient exactement `id_circuit`, `ref_circuit`, `nom_circuit`, `id_pays`. Elle ne contient pas les URLs d'images décrites dans d'anciennes versions de cette documentation.
 
-### 1.2 `circuits.csv` + `races.csv` + `f1db-races.csv` (+ `03_gold/pays.csv`) → `circuits.csv` (78 lignes)
+### Écuries — `constructors.csv` vers `ecuries.csv`
 
-- **Script** : `scripts/clean_circuits.ipynb`
-- **Sources Silver** : `data/02_silver/circuits.csv`, `data/02_silver/races.csv`, `data/02_silver/f1db-races.csv` (+ dépendance `data/03_gold/pays.csv`)
-- **Cible Gold** : `data/03_gold/circuits.csv`
-- **Modifications** :
-  - Sélection de `circuitId`, `circuitRef`, `name`, `country` dans `02_silver/circuits.csv`.
-  - Jointure interne `02_silver/races.csv` + `02_silver/f1db-races.csv` sur `(year, round)` pour mapper `id_circuit_ergast` vers le slug F1DB le plus fréquent (`ref_circuit`), en remplaçant l'ancien `circuitRef`.
-  - Renommage `circuitId -> id_circuit`, `name -> nom_circuit`.
-  - Conversion de `country` en `id_pays` via `03_gold/pays.csv` avec 6 alias manuels (`UK`, `USA`, `United States`, `UAE`, `Korea`, `Russia`).
+Le notebook `clean_constructors.ipynb` normalise les références, associe les nationalités aux codes pays, applique des corrections manuelles et joint `Code_Couleur.csv`. Les couleurs absentes sont renseignées avec `#FFFFFF00`. L'export final comporte les colonnes `id_ecurie`, `ref_ecurie`, `nom_ecurie`, `id_pays`, `code_couleur` et 214 lignes. Il s'agit du référentiel constructeurs complet, pas d'une sélection filtrée par chronologie. `clean_constructors copy.ipynb` est une ancienne variante et ne décrit pas l'export actuel.
 
-| Colonne Gold | Type logique | Type SQL (`sql/snowflake_init.sql`) | Nullable |
-| :--- | :--- | :--- | :--- |
-| `id_circuit` | `int` | `INT` (PK) | Non |
-| `ref_circuit` | `text` (slug) | `VARCHAR(255)` (UNIQUE) | Non |
-| `nom_circuit` | `text` | `VARCHAR(255)` | Non |
-| `id_pays` | `text` (code ISO-2) | `VARCHAR(2)` (FK → `PAYS`) | Non |
+### Pilotes — `drivers.csv` vers `pilotes.csv`
 
----
+Le notebook `clean_drivers.ipynb` écarte les nationalités nulles, les normalise, les associe aux pays et corrige certains cas particuliers. Le CSV actuel contient 879 pilotes et conserve la nationalité d'origine normalisée : `id_pilote`, `prenom_pilote`, `nom_pilote`, `nationality`, `id_pays`.
 
-### 1.3 `constructors.csv` + `countries.csv` → `ecuries.csv` (214 lignes)
+### Statuts — `status.csv` vers `status.csv`
 
-- **Script** : `scripts/clean_constructors.ipynb` *(Note : `scripts/clean_constructors copy.ipynb` est une ancienne variante qui filtrait la période 1997–2026 via `f1db-constructors-chronology.csv`, absent de `02_silver/`.)*
-- **Sources Silver** : `data/02_silver/constructors.csv`, `data/02_silver/countries.csv`
-- **Cible Gold** : `data/03_gold/ecuries.csv`
-- **Modifications** :
-  - Sélection de `constructorId`, `constructorRef`, `name`, `nationality` dans `02_silver/constructors.csv`.
-  - Normalisation de `constructorRef` (suppression de `_`, `-` et espaces) et dédoublonnage.
-  - Nettoyage de `02_silver/countries.csv` (`nationality` : 1er terme avant `,`, `é -> e`, `rstrip()`) puis jointure à gauche sur `nationality` pour récupérer `alpha_2_code -> id_pays` (en préservant `"NA"`).
-  - Correction manuelle de 4 nationalités (`East German -> DE`, `American -> US`, `New Zealander -> NZ`, `Rhodesian -> ZW`).
-  - Renommage `constructorId -> id_ecurie`, `constructorRef -> ref_ecurie`, `name -> nom_ecurie`, tri par `id_ecurie`, suppression de `nationality` et dédoublonnage.
+Le notebook `clean_status.ipynb` renomme les colonnes, nettoie les libellés, supprime les doublons et trie par identifiant. Le référentiel comporte 141 lignes.
 
-| Colonne Gold | Type logique | Type SQL (`sql/snowflake_init.sql`) | Nullable |
-| :--- | :--- | :--- | :--- |
-| `id_ecurie` | `int` | `INT` (PK) | Non |
-| `ref_ecurie` | `text` | `VARCHAR(255)` (UNIQUE) | Non |
-| `nom_ecurie` | `text` | `VARCHAR(255)` | Non |
-| `id_pays` | `text` (code ISO-2) | `VARCHAR(2)` (FK → `PAYS`) | Non |
+### Courses et tours — plusieurs sources vers `grand_prix.csv` et `resultats_laps.csv`
 
----
+Le notebook `clean_lap_times.ipynb` :
 
-### 1.4 `drivers.csv` + `countries.csv` → `pilotes.csv` (879 lignes)
+1. relie les temps tour par tour à `races.csv` ;
+2. fait correspondre Ergast et F1DB via `(year, round)` pour obtenir l'identifiant F1DB et la longueur du circuit ;
+3. joint `results.csv` via l'identifiant de course Ergast et le pilote, afin d'ajouter le constructeur et le statut ;
+4. exporte `resultats_laps.csv` au grain d'un tour par pilote et Grand Prix, ainsi que `grand_prix.csv` avec la saison, le circuit, le nom et la date.
 
-- **Script** : `scripts/clean_drivers.ipynb`
-- **Sources Silver** : `data/02_silver/drivers.csv`, `data/02_silver/countries.csv`
-- **Cible Gold** : `data/03_gold/pilotes.csv`
-- **Modifications** :
-  - Sélection de `driverId`, `surname`, `forename`, `nationality` ; filtrage des `nationality` non nulles ; découpage au 1er `-` et `rstrip()`.
-  - Jointure à gauche avec `02_silver/countries.csv` nettoyé (1er terme avant `,`, `é -> e`, `rstrip()`), puis 6 corrections manuelles (`East German -> DE`, `American -> US`, `Argentinian -> AR`, `Liechtensteiner -> LI`, `New Zealander -> NZ`, `Rhodesian -> ZW`).
-  - Renommage `driverId -> id_pilote`, `surname -> nom_pilote`, `forename -> prenom_pilote`, `alpha_2_code -> id_pays`, tri sur `id_pilote` et dédoublonnage.
-  - La colonne `nationality` reste conservée dans le CSV final (en phase avec `sql/snowflake_init.sql`, bien qu'absente de `docs/dictionnaire_csv_gold.md`).
+Les fichiers actuels comptent respectivement 640 262 lignes et 589 Grands Prix. L'export ne filtre ni la période, ni les circuits, ni les statuts. Le filtre de statuts décrit dans d'anciennes cellules Markdown du notebook n'est pas appliqué dans le code d'export.
 
-| Colonne Gold | Type logique | Type SQL (`sql/snowflake_init.sql`) | Nullable |
-| :--- | :--- | :--- | :--- |
-| `id_pilote` | `int` | `INT` (PK) | Non |
-| `prenom_pilote` | `text` | `VARCHAR(255)` | Non |
-| `nom_pilote` | `text` | `VARCHAR(255)` | Non |
-| `nationality` | `text` | `VARCHAR(255)` | Non |
-| `id_pays` | `text` (code ISO-2) | `VARCHAR(2)` (FK → `PAYS`) | Non |
+### Référentiels sans notebook
 
----
+`reglementations.csv` (5 lignes) et `saisons.csv` (76 lignes) sont des fichiers statiques déposés directement dans Gold. L'export de `f1db-races-fastest-laps.csv` est disponible en Silver, mais il n'est consommé par aucun notebook de production identifié.
 
-### 1.5 `status.csv` → `status.csv` (141 lignes)
+> **Incohérence de clé saison :** `saisons.csv` contient les identifiants de ligne 1–76 dans `id_saison`. Dans `grand_prix.csv`, la même colonne contient les années 1996–2026. Le schéma déclare une clé étrangère entre ces colonnes, mais ces valeurs n'ont pas le même sens et ne correspondent pas. Streamlit utilise les années de `grand_prix.csv` et ne charge pas `saisons.csv`, donc ses filtres d'année fonctionnent sans cette relation. Pour les jointures de modèle ou les rapports Snowflake utilisant `SAISONS`, il faut harmoniser les clés ou ajouter une colonne d'année dédiée.
 
-- **Script** : `scripts/clean_status.ipynb`
-- **Source Silver** : `data/02_silver/status.csv`
-- **Cible Gold** : `data/03_gold/status.csv`
-- **Modifications** :
-  - Sélection de `statusId` et `status`.
-  - Renommage `statusId -> id_statu` et `status -> libelle_statu`.
-  - Nettoyage de `libelle_statu` (`strip()`), suppression des valeurs nulles/vides et doublons, tri croissant et cast de `id_statu` en `int`.
+## 3. Chargement Snowflake
 
-| Colonne Gold | Type logique | Type SQL (`sql/snowflake_init.sql`) | Nullable |
-| :--- | :--- | :--- | :--- |
-| `id_statu` | `int` | `INT` (PK) | Non |
-| `libelle_statu` | `text` | `VARCHAR(255)` | Non |
+`sql/snowflake_init.sql` crée la base `DTOS`, le schéma `GOLD` et les tables. Le script utilise `CREATE OR REPLACE TABLE` : son exécution recrée les tables.
 
----
+`scripts/load_snowflake.py` charge neuf exports Gold dans Snowflake. Il remplace les données déjà présentes dans les tables correspondantes, convertit les champs vides en valeurs nulles et adapte `lap_time` au type Snowflake `TIME`. Il ne charge pas `USERS` : les comptes applicatifs sont gérés séparément. La table `USERS` est créée par le SQL d'initialisation et l'application attend des mots de passe hachés avec bcrypt.
 
-### 1.6 `lap_times.csv` + `races.csv` + `f1db-races.csv` + `results.csv` → `resultats_laps.csv` (640 262 lignes) & `grand_prix.csv` (589 lignes)
+## 4. Utilisation dans Streamlit
 
-- **Script** : `scripts/clean_lap_times.ipynb`
-- **Sources Silver** : `data/02_silver/lap_times.csv`, `data/02_silver/races.csv`, `data/02_silver/f1db-races.csv`, `data/02_silver/results.csv`
-- **Cibles Gold** : `data/03_gold/resultats_laps.csv` et `data/03_gold/grand_prix.csv`
-- **Modifications** :
-  - Audit des formats et faux nuls sur `02_silver/lap_times.csv` (`raceId`, `driverId`, `lap`, `time`, `milliseconds`), renommage `raceId -> id_grand_prix`, `driverId -> id_pilote`, `lap -> id_lap`, `time -> lap_time`.
-  - Jointure à gauche avec `02_silver/races.csv` sur `raceId` pour récupérer `year`, `round`, `circuitId -> id_circuit`, `date`, `name -> nom_grand_prix`.
-  - Jointure à gauche avec `02_silver/f1db-races.csv` sur `(year, round)` pour remplacer `id_grand_prix` par l'`id` historique F1DB (`Int64`, en conservant `id_ergast`) et récupérer `courseLength -> lap_length`.
-  - Jointure à gauche avec `02_silver/results.csv` sur `(id_ergast, id_pilote)` pour récupérer `constructorId -> id_ecurie` et `statusId -> id_statu`, et renommage `year -> id_saison`, `date -> date_grand_prix`.
-  - *(Remarque : le notebook mentionne en Markdown le périmètre 1997–2026 et les statuts `1` / `11..19`, mais ne filtre pas ces lignes à l'export : `grand_prix.csv` commence en `1996` et `resultats_laps.csv` conserve tous les statuts ; le filtrage est appliqué dynamiquement dans `app.py`.)*
-  - Export de `resultats_laps.csv` (trié par `id_grand_prix`, `id_pilote`, `id_lap`) et de `grand_prix.csv` (dédupliqué et trié par `date_grand_prix`).
+`app.py` lit six tables via la connexion Snowflake `DTOS.GOLD` : `CIRCUITS`, `GRAND_PRIX`, `STATUS`, `RESULTATS_LAPS`, `ECURIES` et `PILOTES`. L'authentification lit également `USERS`. La fonction de chargement CSV historique reste dans `app.py`, mais n'est pas utilisée. `onglets/ecuries.py` peut lire `data/03_gold/pilotes.csv` localement si le DataFrame des pilotes reçu par l'onglet est vide.
 
-#### `grand_prix.csv`
+| Fichier Gold | Usage dans l'application |
+| :--- | :--- |
+| `circuits.csv` | Chargé depuis Snowflake ; sélection des circuits, libellés et pages Circuits/Graphiques |
+| `grand_prix.csv` | Chargé depuis Snowflake ; sélection des saisons et enrichissement des tours avec année, circuit, nom et date |
+| `status.csv` | Chargé depuis Snowflake ; détermine les statuts retenus lorsque le filtre est activé |
+| `resultats_laps.csv` | Chargé depuis Snowflake ; source des métriques, graphiques et analyses par circuit/écurie |
+| `ecuries.csv` | Chargé depuis Snowflake ; enrichit les statistiques et les fiches écuries |
+| `pilotes.csv` | Chargé depuis Snowflake ; noms de pilotes, avec repli local possible dans l'onglet Écuries |
+| `pays.csv` | Chargé par le script Snowflake, mais pas lu par les onglets Streamlit |
+| `reglementations.csv` | Chargé par le script Snowflake ; les plages/labels d'ères utilisés dans l'interface et les graphiques sont codés dans le code Python |
+| `saisons.csv` | Chargé par le script Snowflake, mais pas lu par les onglets Streamlit |
 
-| Colonne Gold | Type logique | Type SQL (`sql/snowflake_init.sql`) | Nullable |
-| :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `int` | `INT` (PK) | Non |
-| `id_saison` | `int` (année, ex. `1996`) | `INT` (FK → `SAISONS`) | Non |
-| `id_circuit` | `int` | `INT` (FK → `CIRCUITS`) | Non |
-| `nom_grand_prix` | `text` | `VARCHAR(255)` | Non |
-| `date_grand_prix` | `date` (`YYYY-MM-DD`) | `DATE` | Non |
+### Filtres et calculs visibles
 
-#### `resultats_laps.csv`
-
-| Colonne Gold | Type logique | Type SQL (`sql/snowflake_init.sql`) | Nullable |
-| :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `int` | `INT` (PK 1/3, FK → `GRAND_PRIX`) | Non |
-| `id_pilote` | `int` | `INT` (PK 2/3, FK → `PILOTES`) | Non |
-| `id_lap` | `int` | `INT` (PK 3/3) | Non |
-| `id_ecurie` | `int` | `INT` (FK → `ECURIES`) | Non |
-| `id_statu` | `int` | `INT` (FK → `STATUS`) | Non |
-| `lap_time` | `time` (`M:SS.fff`, préfixé `00:` dans `scripts/load_snowflake.py`) | `TIME` | Oui (en SQL, 0 vide observé) |
-| `lap_length` | `float` (km) | `FLOAT` | Oui (en SQL, 0 vide observé) |
-
----
-
-### 1.7 Fichiers Gold sans script de nettoyage et Silver non utilisés
-
-- **`data/03_gold/reglementations.csv`** (5 lignes) — référentiel statique sans script Silver :
-  - `id_reglementation` : `int` (`INT`, PK, Non nul)
-  - `nom_ere` : `text` (`VARCHAR(255)`, Non nul)
-  - `caracteristiques` : `text` (`VARCHAR(255)`, Non nul)
-  - `annee_deb_regle` : `int` (`INT`, Non nul)
-  - `annee_fin_regle` : `int` (`INT`, Nullable en SQL)
-- **`data/03_gold/saisons.csv`** (76 lignes) — référentiel statique sans script Silver :
-  - `id_saison` : `int` (`INT`, PK, Non nul — numéroté `1` à `76`, alors que `grand_prix.csv` stocke l'année dans `id_saison`)
-  - `id_reglementation` : `int` (`INT`, FK → `REGLEMENTATIONS`, Nullable — 47 lignes vides sur 76)
-- **`data/02_silver/f1db-races-fastest-laps.csv`** : présent en Silver mais utilisé par aucun script dans `scripts/`.
-
----
-
-## 2. Utilisation des CSV dans les fichiers Python pour Streamlit
-
-**Non**, tous les CSV ne sont pas utilisés par l'application Streamlit, et celle-ci ne lit quasiment plus les CSV locaux directement depuis son passage à Snowflake.
-
-### 2.1 Fonctionnement actuel (`app.py` et `onglets/`)
-
-- Dans `app.py`, la fonction active `charger_donnees_gold()` lit **6 tables depuis Snowflake (`DTOS.GOLD.*`)** : `CIRCUITS`, `GRAND_PRIX`, `STATUS`, `RESULTATS_LAPS`, `ECURIES` et `PILOTES` (en plus de `DTOS.GOLD.USERS` dans `onglets/auth.py`).
-- L'ancienne fonction `charger_donnees_gold_csv()` est encore présente dans `app.py` (marquée obsolète) mais **n'est plus appelée**.
-- Le **seul CSV local encore lu directement** dans le code Streamlit est `data/03_gold/pilotes.csv` dans `onglets/ecuries.py`, uniquement en repli si `df_pilotes` est vide dans `contexte`.
-- Aucun fichier de `data/01_bronze/` ou `data/02_silver/` n'est utilisé par les fichiers Python de Streamlit.
-
-### 2.2 Récapitulatif des 9 CSV de `data/03_gold/`
-
-| CSV dans `data/03_gold/` | Utilisé dans Streamlit ? | Détails |
-| :--- | :--- | :--- |
-| `circuits.csv` | **Oui** (via Snowflake `CIRCUITS`) | Filtres (`app.py`), `onglets/circuits.py`, `onglets/graph.py` |
-| `grand_prix.csv` | **Oui** (via Snowflake `GRAND_PRIX`) | Filtres (`app.py`), `onglets/circuits.py`, `onglets/graph.py` |
-| `status.csv` | **Oui** (via Snowflake `STATUS`) | Filtrage des tours validés dans `app.py` |
-| `resultats_laps.csv` | **Oui** (via Snowflake `RESULTATS_LAPS`) | `accueil.py`, `entonnoir.py`, `graph.py`, `circuits.py`, `ecuries.py` |
-| `ecuries.csv` | **Oui** (via Snowflake `ECURIES`) | `onglets/ecuries.py` |
-| `pilotes.csv` | **Oui** (via Snowflake `PILOTES` + repli CSV) | `onglets/ecuries.py` |
-| `pays.csv` | **Non** | Jamais chargé dans `app.py` ni `onglets/` (chargé uniquement dans Snowflake via `scripts/load_snowflake.py`) |
-| `reglementations.csv` | **Non** | Les ères sont codées en dur dans `ERES` (`app.py`) et `_ere_reglementaire()` (`onglets/graph.py`) |
-| `saisons.csv` | **Non** | Jamais chargé dans `app.py` ni `onglets/` |
+- La période initiale de l'interface est « Toute l'ère moderne (1997–2026) ». Une option permet de consulter tout l'historique, et le curseur de saison peut atteindre les années disponibles, dont 1996 et 2026.
+- Les cinq ères utilisées pour comparer les réglementations s'arrêtent en 2025. Les saisons hors des plages, dont 2026, sont catégorisées séparément comme nouvelle ère dans les graphiques par réglementation.
+- Le filtre de courses/tours validés est activé par défaut. L'application cherche les statuts `Finished` et `+N Lap(s)` ; si aucun libellé ne correspond, elle utilise les identifiants 1 et 11–19.
+- L'exclusion des deux premiers tours et du dernier tour est activée par défaut mais peut être désactivée.
+- La vitesse moyenne au tour est calculée dans l'onglet Graphiques : `lap_length` en kilomètres divisé par `lap_time` en secondes, puis multiplié par 3 600 pour obtenir des km/h. Les chronos sont aussi comparés en meilleur, médian ou moyen.

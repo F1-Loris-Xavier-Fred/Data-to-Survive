@@ -1,43 +1,70 @@
-clean_circuits.ipynb
-    -> nettoyage : 02_silver/circuits.csv + 02_silver/traces_drapeaux_circuits.csv
-    -> création : 03_gold/circuits_test.csv
-- Charge les 78 circuits sur 4 colonnes (`circuitId`, `circuitRef`, `name`, `country`) et renomme en `id_circuit`, `nom_circuit`, `nom_officiel`
-- Prépare un sous-ensemble de vérification (`df_circuits_test`) sur les 5 circuits cibles (`monza`, `spa`, `silverstone`, `monaco`, `suzuka`)
-- Réalise une jointure croisée filtrée (`nom_circuit in circuit.lower()`) avec `traces_drapeaux_circuits.csv`, renomme `pays_code -> id_pays` et conserve `url_img_circuit`
-- Exporte `circuits_test.csv` (5 colonnes : `id_circuit`, `nom_circuit`, `nom_officiel`, `id_pays`, `url_img_circuit`)
+# Documentation des scripts et du pipeline
 
-clean_constructors.ipynb (version 1 — chronologie + constructeurs)
-    -> nettoyage : 02_silver/f1db-constructors-chronology.csv + 02_silver/constructors.csv
-    -> création : 03_gold/ecuries.csv
-- Charge `f1db-constructors-chronology.csv` (217 lignes) et filtre les écuries actives sur la période 1997–2026 (`yearTo` nul ou `>= 1997`, `yearFrom <= 2026`, soit 167 lignes)
-- Normalise les clés (`constructorId` / `constructorRef` sans `_`, `-` ni espaces) et joint à gauche `constructors.csv` (214 lignes)
-- Renomme en `id_ecurie`, `ref_ecurie`, `nom_ecurie`, `nationality`, trie, dédoublonne et exporte `ecuries.csv` (4 clés sans correspondance directe : `alfaromeo`, `kicksauber`, `midland`, `racingbulls`)
+Ce document décrit les notebooks et le chargeur présents dans `scripts/`, en fonction de leur traitement et de leurs exports actuels.
 
-clean_constructors.ipynb (version 2 — référentiel constructeurs + pays ISO-3166)
-    -> nettoyage : 02_silver/constructors.csv + 02_silver/countries.csv
-    -> création : 03_gold/ecuries.csv
-- Charge les 214 constructeurs sur `constructorId`, `constructorRef`, `name`, `nationality`, normalise `constructorRef` et dédoublonne
-- Joint à gauche `countries.csv` (249 lignes) après nettoyage de `nationality` pour récupérer `alpha_2_code -> id_pays`
-- Corrige les cas particuliers (`East German -> DE`, `American -> US`, `New Zealander -> NZ`, `Rhodesian -> ZW`), conserve `id_ecurie`, `ref_ecurie`, `nom_ecurie`, `id_pays` et exporte `ecuries.csv`
+## Préparation des référentiels
 
-clean_drivers.ipynb
-    -> nettoyage : 02_silver/drivers.csv + 02_silver/countries.csv
-    -> création : 03_gold/pilotes.csv
-- Charge les 885 pilotes sur `driverId`, `surname`, `forename`, `nationality`, renomme en `id_pilote`, `nom_pilote`, `prenom_pilote` et filtre les nationalités non nulles
-- Nettoie les nationalités et joint à gauche `countries.csv` pour récupérer `alpha_2_code -> id_pays`
-- Corrige les cas particuliers (`East German -> DE`, `American -> US`, `Argentinian -> AR`, `Liechtensteiner -> LI`, `New Zealander -> NZ`, `Rhodesian -> ZW`), trie par `id_pilote`, dédoublonne et exporte `pilotes.csv`
+### `clean_country.ipynb`
 
-clean_lap_times.ipynb
-    -> nettoyage : 02_silver/lap_times.csv + 02_silver/races.csv + 02_silver/f1db-races.csv + 02_silver/results.csv
-    -> création : 03_gold/resultats_laps.csv + 03_gold/grand_prix.csv
-- Audite les formats et faux nuls sur `lap_times.csv` (640 262 lignes) et renomme `raceId -> id_grand_prix`, `driverId -> id_pilote`, `lap -> id_lap`, `time -> lap_time`
-- Joint à gauche `races.csv` sur `id_grand_prix` (`year`, `round`, `id_circuit`, `nom_grand_prix`, `date`), puis `f1db-races.csv` (1 171 courses) sur `(year, round)` pour récupérer `id -> id_grand_prix` (en conservant `id_ergast`) et `courseLength -> lap_length`
-- Joint à gauche `results.csv` sur `(id_ergast, id_pilote)` pour récupérer `constructorId -> id_ecurie` et `statusId -> id_statu`, et renomme `year -> id_saison`, `date -> date_grand_prix`
-- Filtre les statuts valides (`id_statu` égal à `1` ou compris entre `11` et `19`) et caste `id_statu` en entier
-- Exporte `resultats_laps.csv` (trié par `id_grand_prix`, `id_pilote`, `id_lap` sur 7 colonnes) et `grand_prix.csv` (dédupliqué et trié par `date_grand_prix` sur 5 colonnes)
+- **Entrée :** `data/02_silver/countries.csv`.
+- **Sortie :** `data/03_gold/pays.csv`.
+- Sélectionne le code ISO alpha-2 et le nom anglais, nettoie les noms, conserve le code `NA` qui est une valeur ISO valide (Namibie), trie et dédoublonne.
 
-clean_status.ipynb
-    -> nettoyage : 02_silver/status.csv
-    -> création : 03_gold/status.csv
-- Charge les 141 statuts sur `statusId`, `status` et renomme en `id_statu`, `libelle_statu`
-- Nettoie les libellés (`strip`, suppression des valeurs nulles/vides et doublons sur `id_statu`), trie par `id_statu`, caste `id_statu` en `int` et exporte `status.csv`
+### `clean_circuits.ipynb`
+
+- **Entrées :** `circuits.csv`, `races.csv`, `f1db-races.csv` dans Silver et `data/03_gold/pays.csv`.
+- **Sortie :** `data/03_gold/circuits.csv` (78 lignes dans l'export actuel).
+- Relie les identifiants de courses des deux sources via `(year, round)`, puis détermine une référence de circuit F1DB pour chaque circuit Ergast.
+- Convertit les noms de pays en codes ISO alpha-2, avec des alias manuels pour les noms non concordants.
+- Le CSV final contient uniquement `id_circuit`, `ref_circuit`, `nom_circuit`, `id_pays`. Il ne contient pas d'URL de tracé ou de drapeau.
+
+### `clean_constructors.ipynb`
+
+- **Entrées :** `constructors.csv`, `countries.csv` et `Code_Couleur.csv` dans Silver.
+- **Sortie :** `data/03_gold/ecuries.csv` (214 lignes dans l'export actuel).
+- Normalise `constructorRef`, associe la nationalité au code pays avec des corrections manuelles, puis joint les couleurs d'écuries.
+- Remplace les couleurs absentes par `#FFFFFF00`.
+- Le CSV final contient `id_ecurie`, `ref_ecurie`, `nom_ecurie`, `id_pays`, `code_couleur`. Il s'agit du référentiel constructeurs ; le notebook actuel ne le filtre pas sur une période d'activité.
+- `clean_constructors copy.ipynb` est une variante distincte et ancienne fondée sur la chronologie F1DB ; ce n'est pas le notebook utilisé pour l'export Gold courant.
+
+### `clean_drivers.ipynb`
+
+- **Entrées :** `drivers.csv` et `countries.csv` dans Silver.
+- **Sortie :** `data/03_gold/pilotes.csv` (879 lignes dans l'export actuel).
+- Retient les pilotes ayant une nationalité, normalise la nationalité, l'associe à un code pays et corrige certains cas particuliers.
+- Le CSV final conserve `nationality` en plus de `id_pilote`, `prenom_pilote`, `nom_pilote` et `id_pays`.
+
+### `clean_status.ipynb`
+
+- **Entrée :** `data/02_silver/status.csv`.
+- **Sortie :** `data/03_gold/status.csv` (141 lignes dans l'export actuel).
+- Renomme l'identifiant et le libellé, nettoie les libellés, supprime les doublons et trie par identifiant.
+
+## Données de courses et de tours
+
+### `clean_lap_times.ipynb`
+
+- **Entrées :** `lap_times.csv`, `races.csv`, `f1db-races.csv` et `results.csv` dans Silver.
+- **Sorties :** `data/03_gold/resultats_laps.csv` (640 262 lignes) et `data/03_gold/grand_prix.csv` (589 lignes dans les exports actuels).
+- Associe les tours aux éditions des courses, d'abord via les identifiants Ergast, puis via `(year, round)` pour récupérer les identifiants historiques F1DB et la longueur de circuit.
+- Joint les résultats d'une course pour récupérer l'écurie et le statut du pilote.
+- Exporte une ligne par tour avec `id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time` et `lap_length`. `grand_prix.csv` regroupe l'année, le circuit, le nom et la date du Grand Prix.
+- L'export est historique : il commence en 1996 et ne filtre pas les statuts, les circuits ni les années. Certaines cellules Markdown du notebook mentionnent un filtrage 1997–2026 et des statuts terminés, mais ces filtres ne sont pas exécutés à l'export.
+- Dans Streamlit, les filtres sont appliqués à la volée. L'option « Courses / tours validés uniquement » reconnaît les libellés `Finished` et `+N Lap(s)` ; en l'absence de correspondances, l'application retombe sur les codes 1 et 11–19.
+
+## Chargement Snowflake
+
+### `load_snowflake.py`
+
+- Lit les accès à Snowflake depuis `.streamlit/secrets.toml`. Si ce fichier est absent, tente de lire les variables `SNOWFLAKE_*` dans `.streamlit/.env` et génère le fichier secrets.
+- Charge les neuf CSV Gold dans les tables correspondantes : `PAYS`, `REGLEMENTATIONS`, `STATUS`, `CIRCUITS`, `PILOTES`, `ECURIES`, `SAISONS`, `GRAND_PRIX` et `RESULTATS_LAPS`.
+- Remplace les données déjà présentes dans chaque table cible lors du chargement. Ne charge pas `USERS`, dont les comptes sont gérés séparément.
+- Convertit les valeurs vides en valeurs nulles et ajoute le préfixe horaire requis aux temps au tour avant leur écriture dans Snowflake.
+
+## Référentiels Gold statiques et autres fichiers
+
+- `reglementations.csv` et `saisons.csv` sont des référentiels statiques, sans notebook de génération dans le dépôt.
+- **Incohérence de clé à résoudre :** `saisons.csv` utilise `id_saison` de 1 à 76, tandis que `grand_prix.csv` stocke l'année en guise de `id_saison` (1996–2026). Le lien déclaré dans le schéma Snowflake entre ces colonnes ne représente donc pas une relation fonctionnelle.
+- `f1db-races-fastest-laps.csv` est présent dans Silver mais n'est utilisé par aucun des notebooks actifs ci-dessus.
+
+Pour la liste précise des colonnes et des types SQL, voir `dictionnaire_csv_gold.md` et `dictionnaire_tables.md`.

@@ -1,112 +1,116 @@
-# Dictionnaire des données — Data to Survive
+# Dictionnaire des tables Snowflake
 
-Modèle relationnel cible (**`F1_Data`**) pour le projet **Data to Survive (1997–2026)**, alimenté depuis la couche **`data/03_gold/`**, filtré sur 5 circuits (**Monza, Monaco, Spa-Francorchamps, Silverstone, Suzuka**) et centré sur l'**Axe 1 : Vitesse & Chronos**.
+Schéma défini dans `sql/snowflake_init.sql`, dans la base `DTOS` et le schéma `GOLD`. Les tables descriptives et les tables alimentées par CSV sont indiquées séparément : `USERS` n'a pas d'export Gold et est alimentée directement dans Snowflake.
 
----
+Les définitions suivantes décrivent le schéma SQL. Les clés étrangères déclarées ne corrigent pas les incohérences de clés déjà présentes dans les CSV ; voir la note sur `SAISONS` et `GRAND_PRIX`.
 
-## 1. Tables de dimension
+## Tables de référence
 
-### `pays` (`data/03_gold/pays.csv`)
-Référentiel des pays associés aux circuits, écuries et pilotes (résolution via `02_silver/countries.csv` — `alpha_2_code` ISO 3166-1).
+### `PAYS` — `data/03_gold/pays.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_pays` | `VARCHAR(2)` | `PK, NOT NULL` | Code pays ISO 3166-1 alpha-2 (ex. `FR`, `GB`, `IT`, `BE`, `MC`, `JP`) |
-| `nom_pays` | `VARCHAR(255)` | `NOT NULL` | Nom du pays en anglais |
+| `ID_PAYS` | `VARCHAR(2)` | PK | Code pays ISO alpha-2 |
+| `NOM_PAYS` | `VARCHAR(255)` | NOT NULL | Nom anglais du pays |
 
-### `circuits` (`data/03_gold/circuits.csv` / `circuits_test.csv`)
-Les 5 circuits retenus pour l'étude (et référentiel global des tracés).
+### `CIRCUITS` — `data/03_gold/circuits.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
+Référentiel des 78 circuits ; la sélection des cinq circuits prioritaires est faite dans l'application.
+
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_circuit` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du circuit (`circuitId`) |
-| `ref_circuit` | `VARCHAR(255)` | `UNIQUE, NOT NULL` | Slug / nom normalisé du circuit (`circuitRef`, ex. `spa`) |
-| `nom_circuit` | `VARCHAR(255)` | `NOT NULL` | Nom officiel du circuit (`name`) |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (`pays_code` via `traces_drapeaux_circuits.csv`) |
+| `ID_CIRCUIT` | `INT` | PK | Identifiant du circuit |
+| `REF_CIRCUIT` | `VARCHAR(255)` | UNIQUE, NOT NULL | Référence/slug du circuit |
+| `NOM_CIRCUIT` | `VARCHAR(255)` | NOT NULL | Nom du circuit |
+| `ID_PAYS` | `VARCHAR(2)` | NOT NULL, FK vers `PAYS.ID_PAYS` | Code pays ISO alpha-2 |
 
-### `ecuries` (`data/03_gold/ecuries.csv`)
-Constructeurs engagés sur les courses filtrées (généré par `clean_constructors.ipynb`).
+### `ECURIES` — `data/03_gold/ecuries.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_ecurie` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant de l'écurie (`constructorId`) |
-| `ref_ecurie` | `VARCHAR(255)` | `NOT NULL` | Clé normalisée du constructeur (`constructorRef`) |
-| `nom_ecurie` | `VARCHAR(255)` | `NOT NULL` | Nom de l'écurie (`name`) |
-| `code_couleur` | `VARCHAR(10)` | `NULL` | Code couleur hexadécimal ou identifiant couleur de l'écurie |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (via nationalité et `countries.csv`) |
+| `ID_ECURIE` | `INT` | PK | Identifiant constructeur |
+| `REF_ECURIE` | `VARCHAR(255)` | UNIQUE, NOT NULL | Référence normalisée |
+| `NOM_ECURIE` | `VARCHAR(255)` | NOT NULL | Nom du constructeur |
+| `ID_PAYS` | `VARCHAR(2)` | NOT NULL, FK vers `PAYS.ID_PAYS` | Code pays ISO alpha-2 |
+| `CODE_COULEUR` | `VARCHAR(9)` | NOT NULL | Couleur hexadécimale ; valeur de remplacement `#FFFFFF00` si absente |
 
+### `PILOTES` — `data/03_gold/pilotes.csv`
 
-### `pilotes` (`data/03_gold/pilotes.csv`)
-Pilotes ayant pris le départ des Grands Prix filtrés (généré par `clean_drivers.ipynb`).
-
-| Colonne | Type | Contraintes | Source / Description |
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_pilote` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du pilote (`driverId`) |
-| `nom_pilote` | `VARCHAR(255)` | `NOT NULL` | Nom de famille (`surname`) |
-| `prenom_pilote` | `VARCHAR(255)` | `NOT NULL` | Prénom (`forename`) |
-| `id_pays` | `VARCHAR(2)` | `NOT NULL, FK -> pays.id_pays` | Code pays ISO 3166-1 alpha-2 (via nationalité et `countries.csv`) |
+| `ID_PILOTE` | `INT` | PK | Identifiant pilote |
+| `NOM_PILOTE` | `VARCHAR(255)` | NOT NULL | Nom |
+| `PRENOM_PILOTE` | `VARCHAR(255)` | NOT NULL | Prénom |
+| `NATIONALITY` | `VARCHAR(255)` | NOT NULL | Nationalité source normalisée |
+| `ID_PAYS` | `VARCHAR(2)` | NOT NULL, FK vers `PAYS.ID_PAYS` | Code pays ISO alpha-2 |
 
-### `reglementations` (`data/03_gold/reglementations.csv`)
-Découpage des ères réglementaires de la F1.
+### `REGLEMENTATIONS` — `data/03_gold/reglementations.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
+Contient les cinq ères étudiées, de 1997 à 2025. L'année 2026 est consultable mais n'appartient pas à l'ère Effet de sol dans le projet.
+
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_reglementation` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant unique de la réglementation |
-| `nom_ere` | `VARCHAR(255)` | `NOT NULL` | Nom de l'ère réglementaire |
-| `caracteristiques` | `VARCHAR(255)` | `NOT NULL` | Caractéristiques techniques de la réglementation |
-| `annee_deb_regle` | `INT` | `NOT NULL` | Année de début de la réglementation |
-| `annee_fin_regle` | `INT` | `NULL` | Année de fin de la réglementation |
+| `ID_REGLEMENTATION` | `INT` | PK | Identifiant de l'ère |
+| `NOM_ERE` | `VARCHAR(255)` | NOT NULL | Nom de l'ère |
+| `CARACTERISTIQUES` | `VARCHAR(255)` | NOT NULL | Description synthétique |
+| `ANNEE_DEB_REGLE` | `INT` | NOT NULL | Première année |
+| `ANNEE_FIN_REGLE` | `INT` | Nullable | Dernière année |
 
-### `saisons` (`data/03_gold/saisons.csv`)
-Saisons rattachées à une réglementation.
+### `SAISONS` — `data/03_gold/saisons.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_saison` | `INT` | `PK, UNIQUE, NOT NULL` | Saison (`year`, 1997–2026) |
-| `id_reglementation` | `INT` | `NOT NULL, FK -> reglementations.id_reglementation` | Réglementation associée |
+| `ID_SAISON` | `INT` | PK | Identifiant de ligne de saison (valeurs du CSV : 1–76) |
+| `ID_REGLEMENTATION` | `INT` | FK vers `REGLEMENTATIONS.ID_REGLEMENTATION`, nullable (47 valeurs vides dans l'export actuel) | Ère associée |
 
-### `grand_prix` (`data/03_gold/grand_prix.csv`)
-Éditions des Grands Prix disputés (généré par `clean_lap_times.ipynb`).
+### `STATUS` — `data/03_gold/status.csv`
 
-| Colonne | Type | Contraintes | Source / Description |
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant historique du Grand Prix (`id` issu de `f1db-races.csv`) |
-| `id_saison` | `INT` | `NOT NULL, FK -> saisons.id_saison` | Saison associée (`year`) |
-| `id_circuit` | `INT` | `NOT NULL, FK -> circuits.id_circuit` | Circuit associé (`circuitId` issu de `races.csv`) |
-| `nom_grand_prix` | `VARCHAR(255)` | `NOT NULL` | Nom du Grand Prix (`name`) |
-| `date_grand_prix` | `DATE` | `NOT NULL` | Date du Grand Prix (`date`) |
+| `ID_STATU` | `INT` | PK | Identifiant de statut |
+| `LIBELLE_STATU` | `VARCHAR(255)` | NOT NULL | Libellé du statut |
 
-### `status` (`data/03_gold/status.csv`)
-Statuts d'arrivée ou d'abandon en course (généré par `clean_status.ipynb`).
+## Tables de faits
 
-| Colonne | Type | Contraintes | Source / Description |
+### `GRAND_PRIX` — `data/03_gold/grand_prix.csv`
+
+589 éditions de Grands Prix dans l'export actuel ; les années vont de 1996 à 2026.
+
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_statu` | `INT` | `PK, UNIQUE, NOT NULL` | Identifiant du statu (`statusId`) |
-| `libelle_statu` | `VARCHAR(255)` | `NOT NULL` | Libellé du statu (`status`) |
+| `ID_GRAND_PRIX` | `INT` | PK | Identifiant F1DB du Grand Prix |
+| `ID_SAISON` | `INT` | NOT NULL, FK vers `SAISONS.ID_SAISON` dans le DDL | Année civile de la saison dans le CSV |
+| `ID_CIRCUIT` | `INT` | NOT NULL, FK vers `CIRCUITS.ID_CIRCUIT` | Circuit associé |
+| `NOM_GRAND_PRIX` | `VARCHAR(255)` | NOT NULL | Nom du Grand Prix |
+| `DATE_GRAND_PRIX` | `DATE` | NOT NULL | Date du Grand Prix |
 
-### `users` (`data/03_gold/users.csv`)
-Comptes et rôles applicatifs.
+> **Incohérence actuelle :** la colonne `ID_SAISON` du CSV `grand_prix.csv` contient les années 1996–2026. La colonne `ID_SAISON` de `saisons.csv` contient les identifiants 1–76. La clé étrangère déclarée dans le DDL relie donc deux valeurs de sens différent et les lignes du Grand Prix ne trouvent pas leur saison correspondante. L'application utilise directement l'année de `GRAND_PRIX` et ne charge pas `SAISONS`, ce qui explique pourquoi cette incohérence n'empêche pas ses filtres par année. Pour exploiter le modèle relationnel, il faut harmoniser les clés ou ajouter une colonne année distincte.
 
-| Colonne | Type | Contraintes | Source / Description |
+### `RESULTATS_LAPS` — `data/03_gold/resultats_laps.csv`
+
+Grain : un tour effectué par un pilote dans un Grand Prix. Clé primaire composite : `(ID_GRAND_PRIX, ID_PILOTE, ID_LAP)`.
+
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_user` | `SERIAL` | `PK, AUTOINCREMENT` | Identifiant utilisateur |
-| `nom_user` | `VARCHAR(255)` | `NOT NULL` | Nom d'utilisateur |
-| `mdp_user` | `VARCHAR(255)` | `NOT NULL` | Mot de passe (hashé de préférence) |
-| `role` | `VARCHAR(255)` | `NOT NULL` | Rôle utilisateur |
+| `ID_GRAND_PRIX` | `INT` | NOT NULL, FK vers `GRAND_PRIX.ID_GRAND_PRIX`, PK (1/3) | Grand Prix |
+| `ID_PILOTE` | `INT` | NOT NULL, FK vers `PILOTES.ID_PILOTE`, PK (2/3) | Pilote |
+| `ID_LAP` | `INT` | NOT NULL, PK (3/3) | Numéro du tour |
+| `ID_ECURIE` | `INT` | NOT NULL, FK vers `ECURIES.ID_ECURIE` | Constructeur |
+| `ID_STATU` | `INT` | NOT NULL, FK vers `STATUS.ID_STATU` | Statut du pilote au Grand Prix |
+| `LAP_TIME` | `TIME` | Nullable | Temps au tour |
+| `LAP_LENGTH` | `FLOAT` | Nullable | Longueur du circuit en kilomètres |
 
----
+L'export contient plusieurs statuts. L'application active filtre les statuts dont le libellé est `Finished` ou `+N Lap(s)` ; si ces libellés ne sont pas trouvés, elle utilise les identifiants 1 et 11–19 comme solution de repli.
 
-## 2. Table de faits
+## Table d'accès applicatif
 
-### `resultats_laps` (`data/03_gold/resultats_laps.csv`)
-Performances tour par tour par Grand Prix et par pilote (généré par `clean_lap_times.ipynb`, filtré sur les courses terminées avec `id_statu` égal à `1` ou compris entre `11` et `19`). Clé primaire composite : `(id_grand_prix, id_pilote, id_lap)`.
+### `USERS` — pas de CSV Gold
 
-| Colonne | Type | Contraintes | Source / Description |
+| Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `id_grand_prix` | `INT` | `PK (1/3), NOT NULL, FK -> grand_prix.id_grand_prix` | Grand Prix (`id` issu de `f1db-races.csv`) |
-| `id_pilote` | `INT` | `PK (2/3), NOT NULL, FK -> pilotes.id_pilote` | Pilote (`driverId`) |
-| `id_lap` | `INT` | `PK (3/3), NOT NULL` | Numéro de tour (`lap`) |
-| `id_ecurie` | `INT` | `NOT NULL, FK -> ecuries.id_ecurie` | Écurie (`constructorId`) |
-| `id_statu` | `INT` | `NOT NULL, FK -> status.id_statu` | Statu de fin de course (`statusId`, filtré sur `1` et `11..19`) |
-| `lap_time` | `TIME` | `NULL` | Temps du tour (`time`) |
-| `lap_length` | `FLOAT` | `NULL` | Longueur du tour en km (`courseLength` via `f1db-races.csv`) |
+| `ID_USER` | `INT AUTOINCREMENT` | PK | Identifiant utilisateur |
+| `NOM_USER` | `VARCHAR(255)` | UNIQUE, NOT NULL | Identifiant de connexion |
+| `MDP_USER` | `VARCHAR(255)` | NOT NULL | Hash du mot de passe (bcrypt attendu par l'application) |
+| `ROLE` | `VARCHAR(255)` | NOT NULL | Rôle stocké et affiché par l'application |
+
+La table est créée par `sql/snowflake_init.sql` et les comptes sont ajoutés séparément dans Snowflake. `scripts/load_snowflake.py` ne charge pas cette table.
