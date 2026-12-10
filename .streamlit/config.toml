@@ -1,5 +1,14 @@
 [theme]
 base = "dark"
+
+[theme.light]
+primaryColor = "#12161b"
+backgroundColor = "#eaeff5"
+secondaryBackgroundColor = "#dce4ee"
+textColor = "#12161b"
+font = "sans serif"
+
+[theme.dark]
 primaryColor = "#0088ff"
 backgroundColor = "#12161b"
 secondaryBackgroundColor = "#1b2129"
@@ -7,5 +16,6 @@ textColor = "#ffffff"
 font = "sans serif"
 
 [server]
+headless = true
 runOnSave = true
 fileWatcherType = "poll"

@@ -70,7 +70,6 @@ def afficher(contexte: dict) -> None:
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font={"color": "#FFFFFF"},
         margin={"l": 20, "r": 20, "t": 20, "b": 20},
         height=400,
     )

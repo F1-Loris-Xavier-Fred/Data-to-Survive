@@ -138,12 +138,12 @@ def _styliser_tableau_eres(tableau: pd.DataFrame):
         style_bleu = f"background-color: {COULEUR_BLEU_GRAPH}; color: #FFFFFF; font-weight: 600;"
         style_vert = f"background-color: {COULEUR_MEILLEUR}; color: #0F172A; font-weight: 700;"
         style_rouge = f"background-color: {COULEUR_MOINS_BON}; color: #FFFFFF; font-weight: 700;"
-        style_neutre = "color: #94A3B8;"
 
         masque_exclues = df["Réglementation"].isin(ERES_SANS_FOND_BLEU)
 
         for idx, est_exclue in masque_exclues.items():
-            styles.loc[idx, :] = style_neutre if est_exclue else style_bleu
+            if not est_exclue:
+                styles.loc[idx, :] = style_bleu
 
         colonnes_metriques = (
             [(c, True) for c in COLS_VITESSE]
@@ -203,12 +203,11 @@ def _ajouter_reperes_eres(fig: go.Figure, annee_min: int, annee_max: int) -> Non
                 x=annee - 0.5,
                 line_width=1.2,
                 line_dash="dot",
-                line_color="rgba(255, 255, 255, 0.45)",
+                line_color="rgba(128, 138, 148, 0.55)",
                 annotation_text=label,
                 annotation_position="top right",
                 annotation_yshift=decalage_y,
                 annotation_font_size=10,
-                annotation_font_color="rgba(255, 255, 255, 0.75)",
             )
 
 
@@ -263,7 +262,7 @@ def _tracer_histogramme_circuit(
     fig.update_yaxes(
         range=[max(0, y_min - marge), y_max + marge],
         showgrid=True,
-        gridcolor="rgba(255, 255, 255, 0.1)",
+        gridcolor="rgba(128, 138, 148, 0.25)",
         zeroline=False,
     )
     fig.update_layout(
@@ -271,7 +270,7 @@ def _tracer_histogramme_circuit(
         yaxis_title=titre_y,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font={"color": "#FFFFFF", "size": 11},
+        font={"size": 11},
         margin={"l": 15, "r": 15, "t": 38, "b": 20},
         height=330,
     )

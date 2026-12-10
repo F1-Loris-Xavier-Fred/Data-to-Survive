@@ -1,24 +1,16 @@
-/* ==========================================================================
-   Palette & variables globales (Data to Survive)
-   ========================================================================== */
 :root {
-  --dts-bg-dark: #12161b;
-  --dts-surface: #1b2129;
   --dts-lime: #d8f300;
   --dts-blue: #0088ff;
-  --dts-blue-accessible: #66b8ff;
+  --dts-blue-dark: #66b8ff;
+  --dts-ink: #12161b;
   --dts-white: #ffffff;
 }
 
-/* ==========================================================================
-   Mise en page globale & barre latérale Streamlit
-   ========================================================================== */
 .block-container {
   padding-top: 3.5rem !important;
   padding-bottom: 2rem !important;
 }
 
-/* Masque l'en-tête natif de la barre latérale pour remonter le logo */
 [data-testid="stSidebarHeader"] {
   display: none;
 }
@@ -27,61 +19,65 @@
   padding-top: 3.8rem !important;
 }
 
-h1 {
-  color: var(--dts-white) !important;
-  border-left: 4px solid var(--dts-lime);
-  padding-left: 12px !important;
-  margin-top: 0 !important;
-  padding-top: 0 !important;
-}
-
-h1 span.dts-accent {
-  color: var(--dts-lime);
-}
-
 .sidebar-divider {
   height: 2px;
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(0, 136, 255, 0.55),
-    rgba(216, 243, 0, 0.85),
-    rgba(0, 136, 255, 0.55),
+    rgba(0, 136, 255, 0.7),
+    rgba(216, 243, 0, 0.95),
+    rgba(0, 136, 255, 0.7),
     transparent
   );
   margin: 20px 0;
 }
 
-/* ==========================================================================
-   Composants Streamlit (métriques, onglets, accessibilité)
-   ========================================================================== */
-[data-testid="stMetricValue"] {
-  color: var(--dts-lime) !important;
+h1 {
+  border-left: 4px solid light-dark(var(--dts-ink), var(--dts-lime));
+  padding-left: 12px !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
 }
 
-[data-testid="stMetricLabel"] {
-  color: var(--dts-blue-accessible) !important;
+/* ==========================================================================
+   Composants Streamlit (couleurs adaptées au thème actif)
+   ========================================================================== */
+.stApp h1,
+.stApp h1 span.dts-accent,
+.stApp [data-testid="stMetricValue"],
+.stApp [data-testid="stMetricValue"] *,
+.stApp button[data-baseweb="tab"][aria-selected="true"],
+.stApp button[data-baseweb="tab"][aria-selected="true"] * {
+  color: light-dark(var(--dts-ink), var(--dts-lime)) !important;
+  font-weight: 700;
+}
+
+.stApp [data-testid="stMetricLabel"],
+.stApp [data-testid="stMetricLabel"] * {
+  color: light-dark(var(--dts-ink), var(--dts-blue-dark)) !important;
   font-weight: 600;
 }
 
-button[data-baseweb="tab"][aria-selected="true"] {
-  color: var(--dts-lime) !important;
-  border-bottom-color: var(--dts-blue) !important;
+.stApp button[data-baseweb="tab"][aria-selected="true"] {
+  border-bottom-color: light-dark(var(--dts-ink), var(--dts-blue)) !important;
 }
 
-/* Indicateur focus clavier visible */
+/* Fond des cartes Streamlit bordées */
+.stApp [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"] {
+  background-color: light-dark(#dce4ee, transparent);
+}
+
 button:focus-visible,
 input:focus-visible,
 [role="combobox"]:focus-visible,
 [data-baseweb="select"] > div:focus-within {
-  outline: 2px solid var(--dts-lime) !important;
+  outline: 2px solid light-dark(var(--dts-ink), var(--dts-lime)) !important;
   outline-offset: 2px !important;
 }
 
 /* ==========================================================================
-   Bandeau principal (app.py)
+   Bandeau principal & onglets
    ========================================================================== */
-/* En-tête de repli affiché si l'image de fond est absente */
 .app-header-fallback {
   display: flex;
   align-items: center;
@@ -104,7 +100,6 @@ input:focus-visible,
   overflow: hidden;
 }
 
-/* Image de fond du bandeau (priorité sur les règles img de Streamlit) */
 .app-banner .app-banner-bg {
   position: absolute;
   inset: 0;
@@ -118,7 +113,6 @@ input:focus-visible,
   pointer-events: none;
 }
 
-/* Voile sombre dégradé pour garantir le contraste du titre sur la photo */
 .app-banner::after {
   content: "";
   position: absolute;
@@ -133,7 +127,6 @@ input:focus-visible,
   pointer-events: none;
 }
 
-/* Conteneur du titre et du logo placé au-dessus de l'image et du voile */
 .app-banner-title-row {
   position: relative;
   z-index: 2;
@@ -151,7 +144,8 @@ input:focus-visible,
   padding: 0;
   font-size: 2rem;
   line-height: 1.2;
-  color: var(--dts-white);
+  color: var(--dts-white) !important;
+  border-left: none !important;
 }
 
 .app-banner h1 {
@@ -170,9 +164,6 @@ input:focus-visible,
   filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
 }
 
-/* ==========================================================================
-   Onglet Circuits (onglets/circuits.py)
-   ========================================================================== */
 .circuit-layout-wrapper {
   text-align: center;
   margin-bottom: 8px;
@@ -184,10 +175,6 @@ input:focus-visible,
   object-fit: contain;
 }
 
-/* ==========================================================================
-   Onglet Écuries (onglets/ecuries.py)
-   ========================================================================== */
-/* Icône casque alignée verticalement avec le nom du pilote */
 .ecurie-casque-svg {
   vertical-align: -3px;
   margin-right: 6px;
@@ -200,7 +187,6 @@ input:focus-visible,
   margin: 4px 0;
 }
 
-/* Barre de couleur d'écurie (overflow: hidden pour appliquer l'arrondi au SVG) */
 .ecurie-color-bar {
   display: block;
   width: 100%;
