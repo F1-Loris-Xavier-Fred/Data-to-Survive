@@ -35,12 +35,6 @@ def afficher() -> None:
         st.error("Accès refusé : cet onglet est réservé aux administrateurs.")
         st.stop()
 
-    col_info, col_btn = st.columns([4, 1])
-    with col_btn:
-        if st.button("Rafraîchir", key="btn_refresh_users"):
-            _charger_table_users.clear()
-            st.rerun()
-
     try:
         df_users = _charger_table_users()
     except Exception as exc:
@@ -67,7 +61,6 @@ def afficher() -> None:
         )
         df_affichage = df_affichage[masque]
 
-    with col_info:
-        st.caption(f"{len(df_affichage)} utilisateur(s) affiché(s) sur {len(df_users)}")
+    st.caption(f"{len(df_affichage)} utilisateur(s) affiché(s) sur {len(df_users)}")
 
     st.dataframe(df_affichage, width="stretch", hide_index=True)
