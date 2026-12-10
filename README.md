@@ -72,7 +72,7 @@ Les archives sont extraites et préparées dans `data/02_silver/`. Les notebooks
 | **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time`, `lap_length`) |
 | **`users`** | Comptes et rôles utilisés par la connexion Streamlit ; table Snowflake gérée séparément, sans CSV Gold |
 
-> **Point de cohérence à traiter :** `saisons.csv` utilise actuellement des identifiants `id_saison` de 1 à 76, alors que `grand_prix.csv` renseigne `id_saison` avec l'année (1996 à 2026). Le schéma déclare pourtant une clé étrangère entre ces colonnes. Les années des Grands Prix ne correspondent donc pas aux identifiants de `saisons.csv`. L'application utilise l'année de `grand_prix.csv` directement et n'utilise pas `saisons.csv` pour ses filtres ; le lien de modèle avec la table `saisons` reste à corriger pour garantir la cohérence référentielle.
+> **Cohérence des saisons :** les `id_saison` de `saisons.csv` correspondent maintenant aux années (1950–2026), comme dans `grand_prix.csv` ; le lien Grand Prix–saison est donc cohérent. Point restant : la saison 2026 référence `id_reglementation = 6`, absent de `reglementations.csv`, qui contient les cinq ères étudiées jusqu'en 2025. 2026 reste consultable mais n'est pas rattachée à l'une de ces ères.
 
 ---
 

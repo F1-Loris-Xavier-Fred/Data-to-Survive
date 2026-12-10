@@ -60,8 +60,8 @@ Contient les cinq ères étudiées, de 1997 à 2025. L'année 2026 est consultab
 
 | Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `ID_SAISON` | `INT` | PK | Identifiant de ligne de saison (valeurs du CSV : 1–76) |
-| `ID_REGLEMENTATION` | `INT` | FK vers `REGLEMENTATIONS.ID_REGLEMENTATION`, nullable (47 valeurs vides dans l'export actuel) | Ère associée |
+| `ID_SAISON` | `INT` | PK | Année de la saison (valeurs du CSV : 1950–2026, 77 lignes) ; correspond à `GRAND_PRIX.ID_SAISON` |
+| `ID_REGLEMENTATION` | `INT` | FK vers `REGLEMENTATIONS.ID_REGLEMENTATION`, nullable (47 valeurs vides) | Ère associée ; la valeur 6 de 2026 n'existe pas dans `REGLEMENTATIONS` |
 
 ### `STATUS` — `data/03_gold/status.csv`
 
@@ -84,7 +84,7 @@ Contient les cinq ères étudiées, de 1997 à 2025. L'année 2026 est consultab
 | `NOM_GRAND_PRIX` | `VARCHAR(255)` | NOT NULL | Nom du Grand Prix |
 | `DATE_GRAND_PRIX` | `DATE` | NOT NULL | Date du Grand Prix |
 
-> **Incohérence actuelle :** la colonne `ID_SAISON` du CSV `grand_prix.csv` contient les années 1996–2026. La colonne `ID_SAISON` de `saisons.csv` contient les identifiants 1–76. La clé étrangère déclarée dans le DDL relie donc deux valeurs de sens différent et les lignes du Grand Prix ne trouvent pas leur saison correspondante. L'application utilise directement l'année de `GRAND_PRIX` et ne charge pas `SAISONS`, ce qui explique pourquoi cette incohérence n'empêche pas ses filtres par année. Pour exploiter le modèle relationnel, il faut harmoniser les clés ou ajouter une colonne année distincte.
+La clé `GRAND_PRIX.ID_SAISON` correspond maintenant à `SAISONS.ID_SAISON` : les deux CSV utilisent l'année. Une incohérence distincte reste présente pour la saison 2026, qui référence la réglementation 6 alors qu'aucune ligne 6 n'existe dans `REGLEMENTATIONS`. L'application n'utilise pas `SAISONS` pour ses filtres et conserve 2026 consultable hors des cinq ères étudiées.
 
 ### `RESULTATS_LAPS` — `data/03_gold/resultats_laps.csv`
 

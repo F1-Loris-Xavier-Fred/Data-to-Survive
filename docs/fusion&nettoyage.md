@@ -45,9 +45,9 @@ Les fichiers actuels comptent respectivement 640 262 lignes et 589 Grands Prix. 
 
 ### Référentiels sans notebook
 
-`reglementations.csv` (5 lignes) et `saisons.csv` (76 lignes) sont des fichiers statiques déposés directement dans Gold. L'export de `f1db-races-fastest-laps.csv` est disponible en Silver, mais il n'est consommé par aucun notebook de production identifié.
+`reglementations.csv` (5 lignes) et `saisons.csv` (77 lignes, de 1950 à 2026) sont des fichiers statiques déposés directement dans Gold. L'export de `f1db-races-fastest-laps.csv` est disponible en Silver, mais il n'est consommé par aucun notebook de production identifié.
 
-> **Incohérence de clé saison :** `saisons.csv` contient les identifiants de ligne 1–76 dans `id_saison`. Dans `grand_prix.csv`, la même colonne contient les années 1996–2026. Le schéma déclare une clé étrangère entre ces colonnes, mais ces valeurs n'ont pas le même sens et ne correspondent pas. Streamlit utilise les années de `grand_prix.csv` et ne charge pas `saisons.csv`, donc ses filtres d'année fonctionnent sans cette relation. Pour les jointures de modèle ou les rapports Snowflake utilisant `SAISONS`, il faut harmoniser les clés ou ajouter une colonne d'année dédiée.
+> **État des clés saison :** `id_saison` contient maintenant l'année dans `saisons.csv` comme dans `grand_prix.csv` ; la relation Grand Prix–saison est cohérente. Il reste un rattachement réglementaire à clarifier : `saisons.csv` associe 2026 à `id_reglementation = 6`, mais `reglementations.csv` ne contient que les cinq ères étudiées (IDs 1–5, jusqu'en 2025). 2026 reste consultable, sans être intégrée à ces ères.
 
 ## 3. Chargement Snowflake
 
