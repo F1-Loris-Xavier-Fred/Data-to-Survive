@@ -22,7 +22,7 @@ from onglets.auth import gerer_acces
 if not gerer_acces():
     st.stop()
 
-from onglets import accueil, circuits, ecuries, entonnoir, graph
+from onglets import accueil, admin, circuits, ecuries, entonnoir, graph
 from onglets.circuits import construire_mapping_circuits, formater_nom_circuit
 
 # =============================================================================
@@ -175,7 +175,7 @@ def charger_donnees_gold() -> tuple[
     conn = st.connection("snowflake")
 
     def lire_table(nom_table: str) -> pd.DataFrame:
-        df = conn.query(f"SELECT * FROM DTOS.GOLD.{nom_table}", ttl=3600)
+        df = conn.query(f"SELECT * FROM DTOS.GOLD.{nom_table}", ttl=60)
         df.columns = df.columns.str.lower()
         return df
 
@@ -411,21 +411,30 @@ contexte = {
     "df_laps_filtres": df_laps_filtres,
 }
 
-tab_accueil, tab_entonnoir, tab_graph, tab_circuits, tab_ecuries = st.tabs(
-    ["Accueil", "Entonnoir", "Graphiques", "Circuits", "Écuries"]
-)
 
-with tab_accueil:
+est_admin = admin._est_admin()
+
+noms_onglets = ["Accueil", "Entonnoir", "Graphiques", "Circuits", "Écuries"]
+if est_admin:
+    noms_onglets.append("Admin")
+
+onglets = st.tabs(noms_onglets)
+
+with onglets[0]:
     accueil.afficher(contexte)
 
-with tab_entonnoir:
+with onglets[1]:
     entonnoir.afficher(contexte)
 
-with tab_graph:
+with onglets[2]:
     graph.afficher(contexte)
 
-with tab_circuits:
+with onglets[3]:
     circuits.afficher(contexte)
 
-with tab_ecuries:
+with onglets[4]:
     ecuries.afficher(contexte)
+
+if est_admin:
+    with onglets[5]:
+        admin.afficher()
