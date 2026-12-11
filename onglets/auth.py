@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 import bcrypt
 import streamlit as st
 
@@ -9,7 +10,7 @@ def verify_password(password: str, hashed: str) -> bool:
 def enregistrer_tentative_login(nom_user: str, succes: bool, motif: str) -> None:
     """Enregistre une tentative de connexion (succès ou échec) dans Snowflake."""
     evenement = {
-        "date_tentative": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
+        "date_tentative": datetime.now(ZoneInfo("Europe/Paris")).strftime("%Y-%m-%d %H:%M:%S %Z"),
         "nom_user": (nom_user or "").strip() or "<vide>",
         "statut": "SUCCESS" if succes else "FAILED",
         "motif": motif,
