@@ -60,8 +60,8 @@ Contient les cinq ères étudiées, de 1997 à 2025. L'année 2026 est consultab
 
 | Colonne | Type | Contraintes | Description |
 | :--- | :--- | :--- | :--- |
-| `ID_SAISON` | `INT` | PK | Identifiant de ligne de saison (valeurs du CSV : 1–76) |
-| `ID_REGLEMENTATION` | `INT` | FK vers `REGLEMENTATIONS.ID_REGLEMENTATION`, nullable (47 valeurs vides dans l'export actuel) | Ère associée |
+| `ID_SAISON` | `INT` | PK | Année de la saison (valeurs du CSV : 1950–2026, 77 lignes) ; correspond à `GRAND_PRIX.ID_SAISON` |
+| `ID_REGLEMENTATION` | `INT` | FK vers `REGLEMENTATIONS.ID_REGLEMENTATION`, nullable (48 valeurs vides) | Ère associée ; 2026 reste sans rattachement, hors des cinq ères étudiées |
 
 ### `STATUS` — `data/03_gold/status.csv`
 
@@ -84,7 +84,7 @@ Contient les cinq ères étudiées, de 1997 à 2025. L'année 2026 est consultab
 | `NOM_GRAND_PRIX` | `VARCHAR(255)` | NOT NULL | Nom du Grand Prix |
 | `DATE_GRAND_PRIX` | `DATE` | NOT NULL | Date du Grand Prix |
 
-> **Incohérence actuelle :** la colonne `ID_SAISON` du CSV `grand_prix.csv` contient les années 1996–2026. La colonne `ID_SAISON` de `saisons.csv` contient les identifiants 1–76. La clé étrangère déclarée dans le DDL relie donc deux valeurs de sens différent et les lignes du Grand Prix ne trouvent pas leur saison correspondante. L'application utilise directement l'année de `GRAND_PRIX` et ne charge pas `SAISONS`, ce qui explique pourquoi cette incohérence n'empêche pas ses filtres par année. Pour exploiter le modèle relationnel, il faut harmoniser les clés ou ajouter une colonne année distincte.
+La clé `GRAND_PRIX.ID_SAISON` correspond à `SAISONS.ID_SAISON` : les deux CSV utilisent l'année. La saison 2026 a volontairement un `ID_REGLEMENTATION` vide ; l'application la conserve consultable, en dehors des cinq ères étudiées.
 
 ### `RESULTATS_LAPS` — `data/03_gold/resultats_laps.csv`
 
@@ -113,4 +113,4 @@ L'export contient plusieurs statuts. L'application active filtre les statuts don
 | `MDP_USER` | `VARCHAR(255)` | NOT NULL | Hash du mot de passe (bcrypt attendu par l'application) |
 | `ROLE` | `VARCHAR(255)` | NOT NULL | Rôle stocké et affiché par l'application |
 
-La table est créée par `sql/snowflake_init.sql` et les comptes sont ajoutés séparément dans Snowflake. `scripts/load_snowflake.py` ne charge pas cette table.
+La table est créée par `sql/snowflake_init.sql` et les comptes sont ajoutés séparément dans Snowflake. `scripts/load_snowflake.py` ne charge pas cette table. L'onglet Admin, réservé au rôle `admin`, permet de consulter et rechercher les noms et rôles des utilisateurs ; il ne modifie pas leurs comptes.

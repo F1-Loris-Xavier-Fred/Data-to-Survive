@@ -66,13 +66,13 @@ Les archives sont extraites et préparées dans `data/02_silver/`. Les notebooks
 | **`ecuries`** | Référentiel des constructeurs (`id_ecurie`, `ref_ecurie`, `nom_ecurie`, `id_pays`, `code_couleur`) |
 | **`pilotes`** | Référentiel des pilotes (`id_pilote`, `prenom_pilote`, `nom_pilote`, `nationality`, `id_pays`) |
 | **`reglementations`** | Ères réglementaires (`id_reglementation`, `nom_ere`, `caracteristiques`, `annee_deb_regle`, `annee_fin_regle`) |
-| **`saisons`** | Saisons rattachées aux réglementations (`id_saison`, `id_reglementation`) |
+| **`saisons`** | Années de saison et rattachement optionnel à une réglementation (`id_saison`, `id_reglementation`) |
 | **`grand_prix`** | Éditions de Grands Prix présentes dans l'historique (`id_grand_prix`, `id_saison`, `id_circuit`, `nom_grand_prix`, `date_grand_prix`) |
 | **`status`** | Status de fin de course (`id_statu`, `libelle_statu`) |
 | **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time`, `lap_length`) |
 | **`users`** | Comptes et rôles utilisés par la connexion Streamlit ; table Snowflake gérée séparément, sans CSV Gold |
 
-> **Point de cohérence à traiter :** `saisons.csv` utilise actuellement des identifiants `id_saison` de 1 à 76, alors que `grand_prix.csv` renseigne `id_saison` avec l'année (1996 à 2026). Le schéma déclare pourtant une clé étrangère entre ces colonnes. Les années des Grands Prix ne correspondent donc pas aux identifiants de `saisons.csv`. L'application utilise l'année de `grand_prix.csv` directement et n'utilise pas `saisons.csv` pour ses filtres ; le lien de modèle avec la table `saisons` reste à corriger pour garantir la cohérence référentielle.
+> **Cohérence des saisons :** les `id_saison` de `saisons.csv` correspondent aux années (1950–2026), comme dans `grand_prix.csv`. La saison 2026 n'est rattachée à aucune réglementation : elle reste consultable, mais hors des cinq ères étudiées (1997–2025).
 
 ---
 
@@ -120,11 +120,13 @@ Data-to-Survive/
 │   └── readme_script.md          # Documentation des notebooks de nettoyage
 ├── onglets/
 │   ├── __init__.py
+│   ├── auth.py                  # Connexion et déconnexion des utilisateurs
 │   ├── accueil.py                # Vue d'ensemble et KPIs globaux
 │   ├── entonnoir.py              # Filtrage progressif et entonnoir de données
 │   ├── graph.py                  # Visualisations chronos et vitesses par ère
 │   ├── circuits.py               # Analyse des circuits sélectionnés
-│   └── ecuries.py                # Analyse par écurie
+│   ├── ecuries.py                # Analyse par écurie
+│   └── admin.py                  # Consultation des utilisateurs (admins uniquement)
 ├── scripts/
 │   ├── clean_country.ipynb       # Nettoyage du référentiel pays
 │   ├── clean_circuits.ipynb      # Nettoyage du référentiel des circuits
@@ -194,4 +196,4 @@ Insérer ensuite le nom d'utilisateur, ce hash et le rôle voulu dans `DTOS.GOLD
 streamlit run app.py
 ```
 
-L'application comprend les onglets **Accueil**, **Entonnoir**, **Graphiques**, **Circuits** et **Écuries**.
+L'application comprend les onglets **Accueil**, **Entonnoir**, **Graphiques**, **Circuits** et **Écuries**. L'onglet **Admin**, visible uniquement pour les comptes ayant le rôle `admin`, permet de consulter et rechercher les utilisateurs.

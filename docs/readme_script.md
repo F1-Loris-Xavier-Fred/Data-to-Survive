@@ -63,8 +63,8 @@ Ce document décrit les notebooks et le chargeur présents dans `scripts/`, en f
 
 ## Référentiels Gold statiques et autres fichiers
 
-- `reglementations.csv` et `saisons.csv` sont des référentiels statiques, sans notebook de génération dans le dépôt.
-- **Incohérence de clé à résoudre :** `saisons.csv` utilise `id_saison` de 1 à 76, tandis que `grand_prix.csv` stocke l'année en guise de `id_saison` (1996–2026). Le lien déclaré dans le schéma Snowflake entre ces colonnes ne représente donc pas une relation fonctionnelle.
+- `reglementations.csv` et `saisons.csv` sont des référentiels statiques, sans notebook de génération dans le dépôt. `saisons.csv` contient 77 années, de 1950 à 2026.
+- Les clés `id_saison` de `saisons.csv` et `grand_prix.csv` correspondent aux années ; la relation entre les deux tables est cohérente. La ligne 2026 de `saisons.csv` a un `id_reglementation` vide, car cette année reste consultable hors des cinq ères étudiées (1997–2025).
 - `f1db-races-fastest-laps.csv` est présent dans Silver mais n'est utilisé par aucun des notebooks actifs ci-dessus.
 
 Pour la liste précise des colonnes et des types SQL, voir `dictionnaire_csv_gold.md` et `dictionnaire_tables.md`.

@@ -45,9 +45,9 @@ Les fichiers actuels comptent respectivement 640 262 lignes et 589 Grands Prix. 
 
 ### Référentiels sans notebook
 
-`reglementations.csv` (5 lignes) et `saisons.csv` (76 lignes) sont des fichiers statiques déposés directement dans Gold. L'export de `f1db-races-fastest-laps.csv` est disponible en Silver, mais il n'est consommé par aucun notebook de production identifié.
+`reglementations.csv` (5 lignes) et `saisons.csv` (77 lignes, de 1950 à 2026) sont des fichiers statiques déposés directement dans Gold. L'export de `f1db-races-fastest-laps.csv` est disponible en Silver, mais il n'est consommé par aucun notebook de production identifié.
 
-> **Incohérence de clé saison :** `saisons.csv` contient les identifiants de ligne 1–76 dans `id_saison`. Dans `grand_prix.csv`, la même colonne contient les années 1996–2026. Le schéma déclare une clé étrangère entre ces colonnes, mais ces valeurs n'ont pas le même sens et ne correspondent pas. Streamlit utilise les années de `grand_prix.csv` et ne charge pas `saisons.csv`, donc ses filtres d'année fonctionnent sans cette relation. Pour les jointures de modèle ou les rapports Snowflake utilisant `SAISONS`, il faut harmoniser les clés ou ajouter une colonne d'année dédiée.
+> **État des clés saison :** `id_saison` contient l'année dans `saisons.csv` comme dans `grand_prix.csv` ; la relation Grand Prix–saison est cohérente. `id_reglementation` est vide pour 2026, volontairement hors des cinq ères étudiées. Cette saison reste consultable dans l'application.
 
 ## 3. Chargement Snowflake
 
@@ -57,7 +57,7 @@ Les fichiers actuels comptent respectivement 640 262 lignes et 589 Grands Prix. 
 
 ## 4. Utilisation dans Streamlit
 
-`app.py` lit six tables via la connexion Snowflake `DTOS.GOLD` : `CIRCUITS`, `GRAND_PRIX`, `STATUS`, `RESULTATS_LAPS`, `ECURIES` et `PILOTES`. L'authentification lit également `USERS`. La fonction de chargement CSV historique reste dans `app.py`, mais n'est pas utilisée. `onglets/ecuries.py` peut lire `data/03_gold/pilotes.csv` localement si le DataFrame des pilotes reçu par l'onglet est vide.
+`app.py` lit six tables via la connexion Snowflake `DTOS.GOLD` : `CIRCUITS`, `GRAND_PRIX`, `STATUS`, `RESULTATS_LAPS`, `ECURIES` et `PILOTES`. L'authentification et l'onglet Admin lisent également `USERS`. La fonction de chargement CSV historique reste dans `app.py`, mais n'est pas utilisée. `onglets/ecuries.py` peut lire `data/03_gold/pilotes.csv` localement si le DataFrame des pilotes reçu par l'onglet est vide.
 
 | Fichier Gold | Usage dans l'application |
 | :--- | :--- |
