@@ -1,5 +1,10 @@
+import json
+from pathlib import Path
 import pandas as pd
 import streamlit as st
+
+LOGIN_LOG_PATH = Path("logs/login_logs.jsonl")
+
 
 def _est_admin() -> bool:
     """Vérifie si l'utilisateur connecté possède le rôle admin."""
@@ -18,13 +23,66 @@ def _est_admin() -> bool:
     return role_direct == "admin"
 
 
+def _charger_login_logs() -> pd.DataFrame:
+    """Charge les logs de connexion uniquement pour un administrateur."""
+    if not _est_admin():
+        return pd.DataFrame(columns=["date_tentative", "nom_user", "statut", "motif"])
+
+    lignes: list[dict] = []
+    if LOGIN_LOG_PATH.exists():
+        try:
+            with LOGIN_LOG_PATH.open("r", encoding="utf-8") as f:
+                for ligne in f:
+                    ligne = ligne.strip()
+                    if ligne:
+                        lignes.append(json.loads(ligne))
+        except Exception:
+            lignes = []
+
+    if not lignes and _est_admin():
+        lignes = list(st.session_state.get("login_logs", []))
+
+    if not lignes:
+        return pd.DataFrame(columns=["date_tentative", "nom_user", "statut", "motif"])
+
+    df_logs = pd.DataFrame(lignes)
+    return df_logs.iloc[::-1].reset_index(drop=True)
+
+
 @st.cache_data(ttl=300)
 def _charger_table_users() -> pd.DataFrame:
     """Charge la table USERS depuis Snowflake."""
     conn = st.connection("snowflake")
-    df = conn.query('SELECT NOM_USER, ROLE FROM DTOS.GOLD.USERS', ttl=300)
+    df = conn.query("SELECT NOM_USER, ROLE FROM DTOS.GOLD.USERS", ttl=300)
     df.columns = df.columns.str.lower()
     return df
+
+
+def _afficher_section_logs() -> None:
+    if not _est_admin():
+        st.error("Accès refusé : les logs de connexion sont réservés aux administrateurs.")
+        return
+
+    st.markdown("### Logs de connexion")
+
+    if st.button("Rafraîchir les logs", key="btn_refresh_login_logs"):
+        st.rerun()
+
+    df_logs = _charger_login_logs()
+    if df_logs.empty:
+        st.info("Aucune tentative de connexion enregistrée pour le moment.")
+        return
+
+    filtre_statut = st.selectbox(
+        "Statut",
+        options=["Tous", "SUCCESS", "FAILED"],
+        key="filtre_statut_logs",
+    )
+    df_filtre = df_logs.copy()
+    if filtre_statut != "Tous" and "statut" in df_filtre.columns:
+        df_filtre = df_filtre[df_filtre["statut"].astype(str).str.upper() == filtre_statut]
+
+    st.dataframe(df_filtre, width="stretch", hide_index=True)
 
 
 def afficher() -> None:
@@ -43,24 +101,23 @@ def afficher() -> None:
 
     if df_users is None or df_users.empty:
         st.info("Aucun utilisateur trouvé dans la table `USERS`.")
-        return
+    else:
+        df_affichage = df_users.copy()
+        recherche = st.text_input(
+            "Rechercher un utilisateur",
+            placeholder="Filtrer sur les colonnes affichées...",
+            key="filtre_admin_users",
+        ).strip().lower()
 
-    df_affichage = df_users.copy()
+        if recherche:
+            masque = df_affichage.apply(
+                lambda ligne: ligne.astype(str).str.lower().str.contains(recherche, na=False).any(),
+                axis=1,
+            )
+            df_affichage = df_affichage[masque]
 
-    # Filtre optionnel par rôle ou recherche rapide
-    recherche = st.text_input(
-        "Rechercher un utilisateur",
-        placeholder="Filtrer sur les colonnes affichées...",
-        key="filtre_admin_users",
-    ).strip().lower()
+        st.caption(f"{len(df_affichage)} utilisateur(s) affiché(s) sur {len(df_users)}")
+        st.dataframe(df_affichage, width="stretch", hide_index=True)
 
-    if recherche:
-        masque = df_affichage.apply(
-            lambda ligne: ligne.astype(str).str.lower().str.contains(recherche, na=False).any(),
-            axis=1,
-        )
-        df_affichage = df_affichage[masque]
-
-    st.caption(f"{len(df_affichage)} utilisateur(s) affiché(s) sur {len(df_users)}")
-
-    st.dataframe(df_affichage, width="stretch", hide_index=True)
+    st.divider()
+    _afficher_section_logs()
