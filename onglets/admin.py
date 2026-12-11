@@ -65,24 +65,59 @@ def _afficher_section_logs() -> None:
 
     st.markdown("### Logs de connexion")
 
-    if st.button("Rafraîchir les logs", key="btn_refresh_login_logs"):
-        st.rerun()
+    with st.expander("Logs",expanded=True):
 
-    df_logs = _charger_login_logs()
-    if df_logs.empty:
-        st.info("Aucune tentative de connexion enregistrée pour le moment.")
-        return
+        col1, col2 = st.columns([4, 1], vertical_alignment="center")
 
-    filtre_statut = st.selectbox(
-        "Statut",
-        options=["Tous", "SUCCESS", "FAILED"],
-        key="filtre_statut_logs",
-    )
-    df_filtre = df_logs.copy()
-    if filtre_statut != "Tous" and "statut" in df_filtre.columns:
-        df_filtre = df_filtre[df_filtre["statut"].astype(str).str.upper() == filtre_statut]
+        with col1:
+            st.markdown(
+                """
+                <style>
+                div[data-testid="stButton"] > button {
+                    margin-left: auto;
+                    display: flex;
+                }
+                </style>
+                """,
+                unsafe_allow_html=True,
+            )
+            col_label, col_select = st.columns([1, 8], vertical_alignment="center")
 
-    st.dataframe(df_filtre, width="stretch", hide_index=True)
+            with col_label:
+                st.markdown("**Statut**")
+            with col_select:
+                filtre_statut = st.selectbox(
+                    "Statut",
+                    options=["Tous", "SUCCESS", "FAILED"],
+                    key="filtre_statut_logs",
+                    label_visibility="collapsed",
+                )
+
+        with col2:
+            st.markdown(
+                """
+                <style>
+                div[data-testid="stButton"] > button {
+                    margin-left: auto;
+                    display: flex;
+                }
+                </style>
+                """,
+                unsafe_allow_html=True,
+            )
+            if st.button("Rafraîchir les logs", key="btn_refresh_login_logs"):
+                st.rerun()
+        
+        df_logs = _charger_login_logs()
+        if df_logs.empty:
+            st.info("Aucune tentative de connexion enregistrée pour le moment.")
+            return
+
+        df_filtre = df_logs.copy()
+        if filtre_statut != "Tous" and "statut" in df_filtre.columns:
+            df_filtre = df_filtre[df_filtre["statut"].astype(str).str.upper() == filtre_statut]
+
+        st.dataframe(df_filtre, width="stretch", hide_index=True)
 
 
 def afficher() -> None:
