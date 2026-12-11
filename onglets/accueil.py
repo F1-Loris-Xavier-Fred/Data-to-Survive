@@ -22,6 +22,7 @@ def afficher(contexte: dict) -> None:
             st.caption("**Entonnoir** : suivi du volume de tours filtrés")
             st.caption("**Graphiques** : évolution des vitesses et chronos")
             st.caption("**Circuits & Écuries** : détail par tracé et constructeur via la barre latérale")
+            st.caption("**Admin** : suivi des users et journal des logs")
 
     st.markdown("<br>", unsafe_allow_html=True)
 
