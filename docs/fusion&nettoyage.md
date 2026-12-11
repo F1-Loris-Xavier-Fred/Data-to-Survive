@@ -47,7 +47,7 @@ Les fichiers actuels comptent respectivement 640 262 lignes et 589 Grands Prix. 
 
 `reglementations.csv` (5 lignes) et `saisons.csv` (77 lignes, de 1950 à 2026) sont des fichiers statiques déposés directement dans Gold. L'export de `f1db-races-fastest-laps.csv` est disponible en Silver, mais il n'est consommé par aucun notebook de production identifié.
 
-> **État des clés saison :** `id_saison` contient maintenant l'année dans `saisons.csv` comme dans `grand_prix.csv` ; la relation Grand Prix–saison est cohérente. Il reste un rattachement réglementaire à clarifier : `saisons.csv` associe 2026 à `id_reglementation = 6`, mais `reglementations.csv` ne contient que les cinq ères étudiées (IDs 1–5, jusqu'en 2025). 2026 reste consultable, sans être intégrée à ces ères.
+> **État des clés saison :** `id_saison` contient l'année dans `saisons.csv` comme dans `grand_prix.csv` ; la relation Grand Prix–saison est cohérente. `id_reglementation` est vide pour 2026, volontairement hors des cinq ères étudiées. Cette saison reste consultable dans l'application.
 
 ## 3. Chargement Snowflake
 
@@ -57,7 +57,7 @@ Les fichiers actuels comptent respectivement 640 262 lignes et 589 Grands Prix. 
 
 ## 4. Utilisation dans Streamlit
 
-`app.py` lit six tables via la connexion Snowflake `DTOS.GOLD` : `CIRCUITS`, `GRAND_PRIX`, `STATUS`, `RESULTATS_LAPS`, `ECURIES` et `PILOTES`. L'authentification lit également `USERS`. La fonction de chargement CSV historique reste dans `app.py`, mais n'est pas utilisée. `onglets/ecuries.py` peut lire `data/03_gold/pilotes.csv` localement si le DataFrame des pilotes reçu par l'onglet est vide.
+`app.py` lit six tables via la connexion Snowflake `DTOS.GOLD` : `CIRCUITS`, `GRAND_PRIX`, `STATUS`, `RESULTATS_LAPS`, `ECURIES` et `PILOTES`. L'authentification et l'onglet Admin lisent également `USERS`. La fonction de chargement CSV historique reste dans `app.py`, mais n'est pas utilisée. `onglets/ecuries.py` peut lire `data/03_gold/pilotes.csv` localement si le DataFrame des pilotes reçu par l'onglet est vide.
 
 | Fichier Gold | Usage dans l'application |
 | :--- | :--- |

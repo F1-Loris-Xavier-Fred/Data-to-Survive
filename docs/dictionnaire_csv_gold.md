@@ -83,9 +83,9 @@ Le fichier final ne contient pas de nom officiel distinct, d'URL de tracé ou d'
 | Colonne | Type SQL | Description |
 | :--- | :--- | :--- |
 | `id_saison` | `INT` | Année de la saison, clé primaire (1950–2026, 77 lignes) ; correspond à `grand_prix.id_saison` |
-| `id_reglementation` | `INT` | Identifiant d'ère, nullable, clé étrangère vers `reglementations.id_reglementation` ; 47 valeurs sont vides. La valeur 6 de 2026 n'existe pas dans `reglementations.csv` |
+| `id_reglementation` | `INT` | Identifiant d'ère, nullable, clé étrangère vers `reglementations.id_reglementation` ; 48 valeurs sont vides, dont 2026, hors des cinq ères étudiées |
 
-Le lien `grand_prix.id_saison` → `saisons.id_saison` est cohérent : les deux colonnes portent l'année. Le rattachement réglementaire de 2026 reste à clarifier : l'application conserve cette année comme consultable, hors des cinq ères étudiées.
+Le lien `grand_prix.id_saison` → `saisons.id_saison` est cohérent : les deux colonnes portent l'année. L'absence de réglementation pour 2026 est intentionnelle ; cette saison reste consultable hors des cinq ères étudiées.
 
 ## `grand_prix.csv`
 
