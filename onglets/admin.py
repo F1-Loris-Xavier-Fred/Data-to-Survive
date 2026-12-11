@@ -1,10 +1,5 @@
-import json
-from pathlib import Path
 import pandas as pd
 import streamlit as st
-
-LOGIN_LOG_PATH = Path("logs/login_logs.jsonl")
-
 
 def _est_admin() -> bool:
     """Vérifie si l'utilisateur connecté possède le rôle admin."""
@@ -23,30 +18,23 @@ def _est_admin() -> bool:
     return role_direct == "admin"
 
 
+@st.cache_data(ttl=30)
 def _charger_login_logs() -> pd.DataFrame:
-    """Charge les logs de connexion uniquement pour un administrateur."""
+    """Charge les logs de connexion depuis Snowflake uniquement pour un administrateur."""
     if not _est_admin():
         return pd.DataFrame(columns=["date_tentative", "nom_user", "statut", "motif"])
 
-    lignes: list[dict] = []
-    if LOGIN_LOG_PATH.exists():
-        try:
-            with LOGIN_LOG_PATH.open("r", encoding="utf-8") as f:
-                for ligne in f:
-                    ligne = ligne.strip()
-                    if ligne:
-                        lignes.append(json.loads(ligne))
-        except Exception:
-            lignes = []
-
-    if not lignes and _est_admin():
-        lignes = list(st.session_state.get("login_logs", []))
-
-    if not lignes:
-        return pd.DataFrame(columns=["date_tentative", "nom_user", "statut", "motif"])
-
-    df_logs = pd.DataFrame(lignes)
-    return df_logs.iloc[::-1].reset_index(drop=True)
+    conn = st.connection("snowflake")
+    df = conn.query(
+        """
+        SELECT DATE_TENTATIVE, NOM_USER, STATUT, MOTIF
+        FROM DTOS.GOLD.LOGIN_LOGS
+        ORDER BY DATE_TENTATIVE DESC
+        """,
+        ttl=30,
+    )
+    df.columns = df.columns.str.lower()
+    return df
 
 
 @st.cache_data(ttl=300)

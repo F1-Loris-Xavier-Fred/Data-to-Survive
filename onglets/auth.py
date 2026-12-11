@@ -1,44 +1,46 @@
 from datetime import datetime, timezone
-import json
-from pathlib import Path
 import bcrypt
 import streamlit as st
-
-LOGIN_LOG_PATH = Path("logs/login_logs.jsonl")
-
 
 def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
 
-def _utilisateur_courant_est_admin() -> bool:
-    user = st.session_state.get("user")
-    if isinstance(user, dict):
-        return str(user.get("role", "")).strip().lower() == "admin"
-    return False
-
-
 def enregistrer_tentative_login(nom_user: str, succes: bool, motif: str) -> None:
-    """Enregistre une tentative de connexion (succès ou échec) dans un fichier local."""
+    """Enregistre une tentative de connexion (succès ou échec) dans Snowflake."""
     evenement = {
-        "date_tentative": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "date_tentative": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
         "nom_user": (nom_user or "").strip() or "<vide>",
         "statut": "SUCCESS" if succes else "FAILED",
         "motif": motif,
     }
 
-    if _utilisateur_courant_est_admin():
+    # On ne garde l'historique en session que pour un admin
+    user = st.session_state.get("user")
+    if isinstance(user, dict) and str(user.get("role", "")).strip().lower() == "admin":
         historique = st.session_state.setdefault("login_logs", [])
         historique.append(evenement)
     else:
         st.session_state.pop("login_logs", None)
 
+    conn = st.connection("snowflake")
+    safe_date = evenement["date_tentative"].replace("'", "''")
+    safe_user = evenement["nom_user"].replace("'", "''")
+    safe_statut = evenement["statut"].replace("'", "''")
+    safe_motif = evenement["motif"].replace("'", "''")
+
+    sql = f"""
+        INSERT INTO DTOS.GOLD.LOGIN_LOGS (DATE_TENTATIVE, NOM_USER, STATUT, MOTIF)
+        VALUES ('{safe_date}', '{safe_user}', '{safe_statut}', '{safe_motif}')
+    """
+
+    raw_conn = conn.raw_connection
+    cursor = raw_conn.cursor()
     try:
-        LOGIN_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with LOGIN_LOG_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(evenement, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+        cursor.execute(sql)
+        raw_conn.commit()
+    finally:
+        cursor.close()
 
 
 def verifier_connexion(nom_user: str, mdp_user: str) -> tuple[dict | None, str]:
