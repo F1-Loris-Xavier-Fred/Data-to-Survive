@@ -113,4 +113,15 @@ L'export contient plusieurs statuts. L'application active filtre les statuts don
 | `MDP_USER` | `VARCHAR(255)` | NOT NULL | Hash du mot de passe (bcrypt attendu par l'application) |
 | `ROLE` | `VARCHAR(255)` | NOT NULL | Rôle stocké et affiché par l'application |
 
-La table est créée par `sql/snowflake_init.sql` et les comptes sont ajoutés séparément dans Snowflake. `scripts/load_snowflake.py` ne charge pas cette table. L'onglet Admin, réservé au rôle `admin`, permet de consulter et rechercher les noms et rôles des utilisateurs ; il ne modifie pas leurs comptes.
+La table est créée par `sql/snowflake_init.sql`, qui insère également un compte initial. Les autres comptes sont gérés séparément dans Snowflake. `scripts/load_snowflake.py` ne charge pas cette table. L'onglet Admin, réservé au rôle `admin`, permet de consulter et rechercher les noms et rôles des utilisateurs ; il ne modifie pas leurs comptes.
+
+### `LOGIN_LOGS` — journal d'accès, sans CSV Gold
+
+| Colonne | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `DATE_TENTATIVE` | `VARCHAR` | Nullable | Date et heure de la tentative, fuseau Europe/Paris |
+| `NOM_USER` | `VARCHAR` | Nullable | Identifiant soumis ; `<vide>` si aucun identifiant n'est saisi |
+| `STATUT` | `VARCHAR` | Nullable | Résultat : `SUCCESS` ou `FAILED` |
+| `MOTIF` | `VARCHAR` | Nullable | Résultat explicatif de la vérification de connexion |
+
+La table est créée par `sql/snowflake_init.sql` avec `CREATE TABLE IF NOT EXISTS`, puis alimentée par `onglets/auth.py` à chaque tentative de connexion. `scripts/load_snowflake.py` ne la charge pas. L'onglet Admin, réservé au rôle `admin`, consulte les événements et permet de les filtrer par statut.

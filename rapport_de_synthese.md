@@ -43,4 +43,4 @@ Les volumes inégaux entre ères limitent la comparaison directe. Les résultats
 
 ## Évolutions depuis la présentation
 
-L’application comprend cinq vues d’analyse, un onglet Admin en lecture seule réservé au rôle `admin`, une authentification par comptes stockés dans Snowflake avec mots de passe hachés en bcrypt, et des thèmes clair et sombre.
+L’application comprend cinq vues d’analyse, un onglet Admin réservé au rôle `admin` pour consulter les utilisateurs et les tentatives de connexion, et des thèmes clair et sombre. Les comptes et le journal (`SUCCESS`/`FAILED`) sont stockés dans Snowflake ; les mots de passe sont hachés en bcrypt.

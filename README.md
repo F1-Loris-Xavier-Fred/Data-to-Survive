@@ -70,7 +70,8 @@ Les archives sont extraites et préparées dans `data/02_silver/`. Les notebooks
 | **`grand_prix`** | Éditions de Grands Prix présentes dans l'historique (`id_grand_prix`, `id_saison`, `id_circuit`, `nom_grand_prix`, `date_grand_prix`) |
 | **`status`** | Status de fin de course (`id_statu`, `libelle_statu`) |
 | **`resultats_laps`** | Table de faits tour par tour (`id_grand_prix`, `id_pilote`, `id_lap`, `id_ecurie`, `id_statu`, `lap_time`, `lap_length`) |
-| **`users`** | Comptes et rôles utilisés par la connexion Streamlit ; table Snowflake gérée séparément, sans CSV Gold |
+| **`users`** | Comptes et rôles de connexion ; table Snowflake sans CSV Gold, avec un compte initial défini dans le SQL |
+| **`login_logs`** | Journal des tentatives de connexion (date, identifiant, statut, motif) ; table Snowflake sans CSV Gold |
 
 > **Cohérence des saisons :** les `id_saison` de `saisons.csv` correspondent aux années (1950–2026), comme dans `grand_prix.csv`. La saison 2026 n'est rattachée à aucune réglementation : elle reste consultable, mais hors des cinq ères étudiées (1997–2025).
 
@@ -126,7 +127,7 @@ Data-to-Survive/
 │   ├── graph.py                  # Visualisations chronos et vitesses par ère
 │   ├── circuits.py               # Analyse des circuits sélectionnés
 │   ├── ecuries.py                # Analyse par écurie
-│   └── admin.py                  # Consultation des utilisateurs (admins uniquement)
+│   └── admin.py                  # Consultation utilisateurs et logs (admins uniquement)
 ├── scripts/
 │   ├── clean_country.ipynb       # Nettoyage du référentiel pays
 │   ├── clean_circuits.ipynb      # Nettoyage du référentiel des circuits
@@ -155,7 +156,7 @@ pip install -r requirements.txt
 
 ### 2. Initialiser Snowflake et configurer les accès
 
-Exécuter `sql/snowflake_init.sql` dans Snowflake pour créer `DTOS.GOLD`. **Attention :** le script utilise `CREATE OR REPLACE TABLE` et recrée les tables ; ne pas le relancer sur une base contenant des données à conserver.
+Exécuter `sql/snowflake_init.sql` dans Snowflake pour créer `DTOS.GOLD`, dont la table `LOGIN_LOGS`. **Attention :** le script recrée les tables déclarées avec `CREATE OR REPLACE TABLE` ; ne pas le relancer sur une base contenant des données à conserver. `LOGIN_LOGS` est créée avec `CREATE TABLE IF NOT EXISTS`, donc son historique n'est pas recréé par ce script.
 
 Créer `.streamlit/secrets.toml` (ne jamais le committer) avec les identifiants du compte Snowflake :
 
@@ -180,20 +181,20 @@ Après création des tables et configuration des accès :
 python scripts/load_snowflake.py
 ```
 
-Le chargeur remplace le contenu des tables correspondant aux CSV Gold. Il ne crée ni ne remplit `USERS`.
+Le chargeur remplace le contenu des tables correspondant aux CSV Gold. Il ne charge ni `USERS` ni `LOGIN_LOGS`.
 
 ### 4. Créer les comptes applicatifs et lancer Streamlit
 
-La connexion de l'application vérifie les comptes dans `DTOS.GOLD.USERS`. Cette table doit être alimentée séparément dans Snowflake ; le mot de passe doit être stocké sous forme de hash bcrypt, jamais en clair. Pour générer un hash localement sans inscrire le mot de passe dans le dépôt :
+La connexion de l'application vérifie les comptes dans `DTOS.GOLD.USERS`. Le script SQL d'initialisation contient un compte initial ; vérifie et adapte cette entrée avant son exécution. Les autres comptes sont ajoutés séparément dans Snowflake. Les mots de passe doivent être stockés sous forme de hash bcrypt, jamais en clair. Pour générer un hash localement sans inscrire le mot de passe dans le dépôt :
 
 ```bash
 python -c "import bcrypt; print(bcrypt.hashpw(input('Mot de passe: ').encode(), bcrypt.gensalt()).decode())"
 ```
 
-Insérer ensuite le nom d'utilisateur, ce hash et le rôle voulu dans `DTOS.GOLD.USERS` depuis Snowflake.
+Pour tout compte supplémentaire, insérer le nom d'utilisateur, ce hash et le rôle voulu dans `DTOS.GOLD.USERS` depuis Snowflake.
 
 ```bash
 streamlit run app.py
 ```
 
-L'application comprend les onglets **Accueil**, **Entonnoir**, **Graphiques**, **Circuits** et **Écuries**. L'onglet **Admin**, visible uniquement pour les comptes ayant le rôle `admin`, permet de consulter et rechercher les utilisateurs.
+L'application comprend les onglets **Accueil**, **Entonnoir**, **Graphiques**, **Circuits** et **Écuries**. L'onglet **Admin**, visible uniquement pour les comptes ayant le rôle `admin`, permet de consulter et rechercher les utilisateurs et de consulter les tentatives de connexion, filtrées par statut (`SUCCESS` ou `FAILED`). Les événements sont stockés dans `DTOS.GOLD.LOGIN_LOGS`.

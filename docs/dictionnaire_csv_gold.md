@@ -132,6 +132,6 @@ Le lien `grand_prix.id_saison` → `saisons.id_saison` est cohérent : les deux 
 
 La clé primaire composite déclarée est `(id_grand_prix, id_pilote, id_lap)`. Des temps ou longueurs manquants peuvent être ignorés dans les calculs concernés.
 
-## Table `USERS`
+## Tables applicatives (sans CSV Gold)
 
-Il n'existe pas de `users.csv` dans Gold. La table `DTOS.GOLD.USERS` est créée par `sql/snowflake_init.sql`, puis les comptes sont gérés séparément dans Snowflake. `MDP_USER` contient un hash bcrypt vérifié par l'application, jamais un mot de passe en clair.
+Il n'existe pas de `users.csv` ni de `login_logs.csv` dans Gold. Les tables `DTOS.GOLD.USERS` et `DTOS.GOLD.LOGIN_LOGS` sont créées par `sql/snowflake_init.sql`. Le script définit un compte initial ; les autres comptes sont gérés séparément dans Snowflake. `MDP_USER` contient un hash bcrypt vérifié par l'application, jamais un mot de passe en clair. Les tentatives de connexion sont enregistrées par l'application dans `LOGIN_LOGS`.
